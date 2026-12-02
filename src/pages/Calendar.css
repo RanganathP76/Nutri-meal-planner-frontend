@@ -20,3 +20,16 @@
 .cal-row { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; padding: 6px 0; border-bottom: 1px solid var(--border); }
 .cal-row span:last-child { text-align: right; color: var(--muted); } .cal-row.total { font-weight: 700; border: 0; } .cal-row.total span:last-child { color: var(--ink); }
 @media (min-width: 900px) { .cal-list { grid-template-columns: 1fr 1fr; } }
+
+/* Added: photos, add-ons, empty days and nutrient details */
+.cal-day.empty { background: rgba(255, 249, 239, .8); border: 1px dashed #efc27c; }
+.cal-items li { display: grid; gap: 6px; }
+.cal-items li > span { display: grid; gap: 2px; }
+.cal-items small { display: flex; align-items: center; gap: 4px; }
+.cal-items b { font-weight: 700; } .cal-items em { font-style: normal; font-size: 12px; color: var(--muted); }
+.cal-items li:has(.cal-pic) { grid-template-columns: 52px minmax(0, 1fr); align-items: center; }
+.cal-pic { width: 52px; height: 52px; border-radius: 12px; }
+.cal-sum { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.cal-sum i { width: 3px; height: 3px; border-radius: 50%; background: #b5c0b7; }
+.cal-sum b { color: var(--ink); font-size: 14px; }
+.cal-meal { display: grid; gap: 6px; padding-top: 6px; border-top: 1px solid var(--border); }

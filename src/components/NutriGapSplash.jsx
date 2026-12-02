@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
+import { useSite } from '../context/SiteContext';
 import './NutriGapSplash.css';
 
 export default function NutriGapSplash({ onComplete }) {
+  const site = useSite();
   const [phase, setPhase] = useState('logo');
 
   useEffect(() => {
@@ -26,7 +28,7 @@ export default function NutriGapSplash({ onComplete }) {
         <div className="nutrigap-logo-container">
           <img
             src={`${process.env.PUBLIC_URL}/nutri-gap-logo.png`}
-            alt="Nutri Gap"
+            alt={site.appName}
             className="nutrigap-logo"
           />
         </div>
@@ -34,8 +36,8 @@ export default function NutriGapSplash({ onComplete }) {
 
       {phase === 'slogan' && (
         <div className="nutrigap-slogan-container">
-          <h1>Plan &amp; Fill</h1>
-          <p>The Nutrition Gap</p>
+          <h1>{site.appName}</h1>
+          {site.tagline && <p>{site.tagline}</p>}
         </div>
       )}
 

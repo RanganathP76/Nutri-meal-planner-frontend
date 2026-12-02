@@ -1,12 +1,6 @@
-import { useAuth } from '../context/AuthContext';
-import MealPlanner from './MealPlanner';
-import GymPlanner from './GymPlanner';
-import IndividualPlanner from './IndividualPlanner';
+import Planner from './Planner';
 
+// One planner for every plan. The Basic, Gym and Individual differences live in the planner adapter.
 export default function PlannerSwitch() {
-  const { user } = useAuth();
-  const type = user.activePlan?.isActive ? user.activePlan.planType : 'basic';
-  if (type === 'gym') return <GymPlanner />;
-  if (type === 'individual') return <IndividualPlanner />;
-  return <MealPlanner />;
+  return <Planner />;
 }

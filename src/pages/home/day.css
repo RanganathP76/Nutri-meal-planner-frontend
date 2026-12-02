@@ -1,0 +1,46 @@
+/* Date strip */
+.ds { display: grid; gap: 10px; }
+.ds-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ds-head h2 { margin: 0; font-size: 17px; text-align: center; flex: 1; }
+.ds-head button { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 14px; background: rgba(255, 255, 255, .9); color: var(--primary-deep); box-shadow: 0 8px 16px -12px rgba(10, 60, 45, .6); cursor: pointer; }
+.ds-head button:disabled { opacity: .35; cursor: default; }
+.ds-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.ds-row button { display: grid; justify-items: center; gap: 1px; padding: 8px 0 6px; border: 1.5px solid transparent; border-radius: 16px; background: rgba(255, 255, 255, .7); color: var(--ink); cursor: pointer; }
+.ds-row small { font-size: 10.5px; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+.ds-row b { font-size: 16px; }
+.ds-row i { width: 5px; height: 5px; border-radius: 50%; background: transparent; }
+.ds-row .has i { background: var(--primary); }
+.ds-row .on { background: var(--primary-deep); color: #fff; box-shadow: 0 10px 18px -10px rgba(10, 60, 45, .9); }
+.ds-row .on small { color: rgba(255, 255, 255, .8); } .ds-row .on.has i { background: #fff; }
+
+/* Timeline of the day */
+.dp { display: grid; gap: 10px; }
+.dp-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; position: relative; }
+.dp-list::before { content: ''; position: absolute; left: 10px; top: 14px; bottom: 14px; width: 2px; background: rgba(18, 163, 127, .25); }
+.dp-slot { position: relative; display: grid; grid-template-columns: 22px 1fr; gap: 10px; align-items: start; }
+.dp-dot { z-index: 1; display: grid; place-items: center; width: 22px; height: 22px; margin-top: 14px; border-radius: 50%; background: #fff; border: 2px solid rgba(18, 163, 127, .45); color: #fff; }
+.dp-slot.full .dp-dot { background: var(--primary-deep); border-color: var(--primary-deep); }
+.dp-box { display: grid; gap: 10px; padding: 12px 14px; border-radius: 20px; background: rgba(255, 255, 255, .82); border: 1px solid rgba(255, 255, 255, .95); box-shadow: 0 14px 28px -22px rgba(10, 60, 45, .6); }
+.dp-slot:not(.full) .dp-box { background: rgba(255, 255, 255, .55); border: 1.5px dashed rgba(18, 163, 127, .4); box-shadow: none; }
+.dp-box header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.dp-box header span { display: grid; }
+.dp-box header b { font-size: 15.5px; } .dp-box header small { color: var(--muted); font-size: 12.5px; }
+.dp-plus { display: grid; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 50%; background: var(--grad); color: #fff; cursor: pointer; box-shadow: 0 10px 18px -8px rgba(18, 163, 127, .9); }
+.dp-choose { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; border: 1.5px solid var(--primary-deep); border-radius: 14px; background: transparent; color: var(--primary-deep); font-weight: 700; font-size: 15px; cursor: pointer; }
+.dp-hint { display: flex; align-items: flex-start; gap: 6px; margin: 0; padding: 8px 11px; border-radius: 11px; background: #fff1de; color: #9a4a00; font-size: 12.5px; font-weight: 600; line-height: 1.4; }
+.dp-hint svg { flex: none; margin-top: 1px; }
+.dp-meal { display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: center; padding: 0; border: 0; background: transparent; text-align: left; color: var(--ink); cursor: pointer; }
+.dp-pic { width: 64px; height: 64px; border-radius: 16px; overflow: hidden; display: block; }
+.dp-name { display: grid; gap: 2px; min-width: 0; }
+.dp-name strong { font-size: 15px; line-height: 1.25; }
+.dp-name em { font-style: normal; font-size: 13px; color: var(--primary-deep); font-weight: 600; }
+.dp-act { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dp-act button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; border: 1.5px solid #dbe6df; border-radius: 13px; background: #fff; color: var(--primary-deep); font-weight: 700; font-size: 14px; cursor: pointer; }
+.dp-addon { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; border: 1.5px dashed rgba(18, 163, 127, .55); border-radius: 12px; background: rgba(18, 163, 127, .06); color: var(--primary-deep); font-weight: 700; font-size: 13px; cursor: pointer; }
+.dp-done { display: flex; align-items: center; gap: 7px; margin: 0; padding: 10px 12px; border-radius: 14px; background: rgba(18, 163, 127, .12); color: var(--primary-deep); font-size: 13.5px; font-weight: 600; }
+.dp-done button, .dp-warn button { margin-left: auto; border: 0; background: transparent; color: inherit; text-decoration: underline; font-weight: 700; cursor: pointer; }
+.dp-warn { margin: 0; padding: 10px 12px; border-radius: 14px; background: #fff1de; color: #9a4a00; }
+.dp-extra, .dp-fine { margin: 0; font-size: 12.5px; color: var(--muted); }
+.dp-slots { display: flex; gap: 6px; margin: 10px 0; }
+.dp-slots button { flex: 1; min-height: 40px; border: 0; border-radius: 12px; background: rgba(255, 255, 255, .7); font-weight: 700; color: var(--muted); cursor: pointer; }
+.dp-slots .on { background: var(--primary-deep); color: #fff; }

@@ -2,8 +2,7 @@ import { Link } from 'react-router-dom';
 import LegalLinks from '../components/LegalLinks';
 import './Legal.css';
 
-import { BUSINESS } from '../utils/business';
-const SUPPORT_EMAIL = BUSINESS.email;
+import { useSite } from '../context/SiteContext';
 
 const FAQ = [
   ['How do I log in on another device?', 'Open the app on the new device and continue with the same Google account. Only one device can be logged in at a time, so the old device is logged out.'],
@@ -18,6 +17,7 @@ const FAQ = [
 ];
 
 export default function Help() {
+  const { supportEmail, supportPhone } = useSite();
   return (
     <div className="legal-page">
       <Link className="back" to="/">&larr; Back</Link>
@@ -29,7 +29,14 @@ export default function Help() {
         </div>
       ))}
       <h2>Still need help?</h2>
-      <p>Email <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a> and include your account email and, for payment issues, the payment ID.</p>
+      {supportEmail || supportPhone ? (
+        <p>
+          {supportEmail && <>Email <a href={`mailto:${supportEmail}`}>{supportEmail}</a></>}
+          {supportEmail && supportPhone && ' or '}
+          {supportPhone && <>{supportEmail ? 'call' : 'Call'} <a href={`tel:${supportPhone.replace(/[^+\d]/g, '')}`}>{supportPhone}</a></>}
+          {' '}and include your account email and, for payment issues, the payment ID.
+        </p>
+      ) : <p>Contact details will appear here soon.</p>}
       <LegalLinks />
     </div>
   );

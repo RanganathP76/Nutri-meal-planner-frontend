@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Check, Gift, Tag } from 'lucide-react';
 import api, { errorMessage } from '../api/client';
+import { useSite } from '../context/SiteContext';
 import { useAuth } from '../context/AuthContext';
 import { Button, Card, Chip, Skeleton, useFeedback } from '../ui/Kit';
 import './Plans.css';
@@ -13,6 +14,7 @@ const STATUS = { paid: 'Paid', failed: 'Failed', refunded: 'Refunded', partially
 
 export default function Plans() {
   const { user, refreshUser } = useAuth();
+  const site = useSite();
   const navigate = useNavigate();
   const { confirm, notify } = useFeedback();
   const [loadingPlans, setLoadingPlans] = useState(true);
@@ -58,7 +60,7 @@ export default function Plans() {
         key: data.keyId,
         amount: data.amount,
         currency: 'INR',
-        name: 'Nutrition Planner',
+        name: site.appName,
         description: data.planTitle,
         order_id: data.orderId,
         prefill: { email: user.email, name: user.fullName },

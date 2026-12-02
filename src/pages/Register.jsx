@@ -6,12 +6,14 @@ import { useAuth } from '../context/AuthContext';
 import { getPendingRef, setPendingRef, clearPendingRef } from '../utils/referral';
 import GoogleButton from '../components/GoogleButton';
 import { Button, Sheet } from '../ui/Kit';
+import { useSite } from '../context/SiteContext';
 import AuthShell from '../components/AuthShell';
 
 const checkCode = async (code) => (await api.get('/users/referral-check', { params: { code } })).data.valid;
 
 export default function Register() {
   const { user, googleSignIn } = useAuth();
+  const site = useSite();
   const navigate = useNavigate();
   const [params] = useSearchParams();
 
@@ -82,7 +84,7 @@ export default function Register() {
   };
 
   return (
-    <AuthShell eyebrow="Welcome to FitRatio" title="Create your account" sub="Meal plans that keep your nutrition balanced. One Google tap, no password.">
+    <AuthShell eyebrow={`Welcome to ${site.appName}`} title="Create your account" sub="Meal plans that keep your nutrition balanced. One Google tap, no password.">
 
       {refState === 'applied' && <div className="ref-applied"><Check size={18} aria-hidden="true" /> Referral code applied: <strong>{applied}</strong></div>}
       {refState === 'input' && (

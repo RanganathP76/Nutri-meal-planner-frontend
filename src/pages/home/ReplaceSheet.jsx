@@ -1,0 +1,222 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Check, ChevronLeft, RefreshCw, Info, Search } from 'lucide-react';
+import api, { errorMessage } from '../../api/client';
+import { Sheet, Photo } from '../../ui/Kit';
+import { APP_SEED } from '../../utils/seed';
+import { makeAdapter } from '../../planner/adapters';
+import { combineNutrition } from '../../planner/mealHelpers';
+import { fmt } from './homeData';
+import AgePortions from '../../meal/AgePortions';
+import { Combo, NutrientMap } from '../../meal/parts';
+
+const SIZE = 3;
+const asList = (a) => (a ? [a] : []);
+
+// Choose or replace the meal for one part of today, without leaving Home.
+//  List: three meals at a time, Veg or Non-veg, a cuisine row, "Show other 3". Tap a meal for its full details.
+//  Details: the plate (meal and add-on together), five nutrients in colour, what is on the plate, why it was suggested, add-on choice.
+// It uses the same server ranking and the same save as the planner, so what is chosen here is exactly what the planner would save.
+export default function ReplaceSheet({ open, onClose, kind, step, day, date, dietType: startDiet, targets, images, onSaved }) {
+  const adapter = useMemo(() => makeAdapter(kind), [kind]);
+  const [diet, setDiet] = useState(startDiet || 'vegetarian');
+  const [cuisine, setCuisine] = useState('All');
+  const [cuisines, setCuisines] = useState(['All']);
+  const [pages, setPages] = useState([]);
+  const [at, setAt] = useState(0);
+  const [total, setTotal] = useState(0);
+  const [phase, setPhase] = useState('loading');
+  const [more, setMore] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [q, setQ] = useState('');
+  const [qd, setQd] = useState('');                 // the search words, after a short pause in typing
+  const [view, setView] = useState(null);        // the meal whose details are open
+  const [addons, setAddons] = useState([]);       // add-ons chosen for that meal: [{ meal }]
+  const run = useRef(0);
+
+  const current = useMemo(() => (day?.plan ? adapter.parseDay(day) : { picks: {}, addons: [] }), [adapter, day]);
+  const currentId = current.picks[step.id]?._id || null;
+  const params = useMemo(() => {
+    const others = { ...current.picks }; delete others[step.id];
+    const base = adapter.recsParams({ stepId: step.id, dietType: diet, cuisine, date, seed: APP_SEED, picks: others, addons: current.addons.filter((a) => a.target !== step.id) });
+    return qd.length >= 2 ? { ...base, q: qd } : base;
+  }, [adapter, current, step.id, diet, cuisine, date, qd]);
+  const searching = qd.length >= 2;
+  const stepsBefore = ['breakfast', 'lunch', 'dinner'];
+  const prevStep = stepsBefore[stepsBefore.indexOf(step.id) - 1];
+  const prevMissing = prevStep && !current.picks[prevStep];
+  useEffect(() => { const t = setTimeout(() => setQd(q.trim()), 350); return () => clearTimeout(t); }, [q]);
+  useEffect(() => { if (!open) { setQ(''); setQd(''); } }, [open]);
+  const paramsRef = useRef(params); paramsRef.current = params;
+
+  useEffect(() => { if (open) api.get('/meals/categories').then(({ data }) => setCuisines(['All', ...(data.cuisines || [])])).catch(() => {}); }, [open]);
+
+  const load = useCallback(() => {
+    const id = ++run.current;
+    setPhase('loading'); setMsg(''); setPages([]); setAt(0);
+    api.get(adapter.recsUrl, { params: paramsRef.current })
+      .then(({ data }) => { if (id !== run.current) return; setPages([data.meals || []]); setTotal(data.total || (data.meals || []).length); setPhase('ready'); })
+      .catch((e) => { if (id !== run.current) return; setMsg(errorMessage(e)); setPhase(e.response?.data?.code === 'SUBSCRIPTION_REQUIRED' ? 'locked' : 'error'); });
+  }, [adapter]);
+  useEffect(() => { if (open) load(); else run.current += 1; }, [open, diet, cuisine, step.id, qd, load]);
+
+  const seen = pages.flat();
+  const shown = pages[at] || [];
+  const everySeen = seen.length >= total && at === pages.length - 1;
+  const lastFound = pages[0]?.length || 0;
+
+  const other = async () => {
+    if (at < pages.length - 1) { setAt(at + 1); return; }
+    setMore(true); setMsg('');
+    try {
+      const { data } = await api.get(adapter.recsUrl, { params: { ...paramsRef.current, shown: seen.map((m) => m._id).join(',') } });
+      if (!data.meals?.length) { setMsg('No more meals to show for this choice.'); return; }
+      if (data.restarted) { setPages([data.meals]); setAt(0); } else { setPages([...pages, data.meals]); setAt(pages.length); }
+    } catch (e) { setMsg(errorMessage(e)); } finally { setMore(false); }
+  };
+
+  // The same add-on is not suggested twice in one day. The customer can still pick it by hand.
+  const usedElsewhere = new Set(current.addons.filter((a) => a.target !== step.id).map((a) => a.mealId));
+  const sugOf = (m) => (m.addon?.meal && !usedElsewhere.has(m.addon.meal._id) ? m.addon : null);
+
+  const openDetails = (raw) => {
+    const meal = { ...raw, addon: sugOf(raw) };
+    setView(meal); setMsg('');
+    const own = meal._id === currentId ? current.addons.filter((a) => a.target === step.id) : [];
+    setAddons(own.length ? own.map((a) => ({ meal: { ...(a.meal || {}), _id: a.mealId, name: a.meal?.name || a.name, imageUrl: a.meal?.imageUrl || a.imageUrl } })) : asList(meal.addon?.meal ? { meal: meal.addon.meal, reason: meal.addon.reason } : null));
+  };
+
+  const save = async (meal, chosen) => {
+    setSaving(true); setMsg('');
+    try {
+      const picks = { ...current.picks, [step.id]: { _id: meal._id, name: meal.name } };
+      const given = chosen.map((a) => ({ mealId: a.meal._id, target: step.id }));
+      const keep = current.addons.filter((a) => a.target !== step.id && !given.some((g) => g.mealId === a.mealId));
+      await api.put(adapter.dayUrl(date), adapter.saveBody(picks, [...keep, ...given]));
+      onSaved(step, meal, chosen.length);
+    } catch (e) { setMsg(errorMessage(e)); setSaving(false); }
+  };
+
+  const title = view ? view.name : currentId ? `Replace ${step.label.toLowerCase()}` : `Choose ${step.label.toLowerCase()}`;
+  const nOf = (m) => m.nutritionPerServing || {};
+  let footer = null;
+  if (view) footer = <div className="hx-sheet-act"><button type="button" className="hx-btn primary block" disabled={saving || view._id === currentId && addons.length === current.addons.filter((a) => a.target === step.id).length && addons.every((a) => current.addons.some((c) => c.mealId === a.meal._id))} onClick={() => save(view, addons)}>{saving ? 'Saving…' : view._id === currentId ? 'Update this meal' : `Done: add to ${step.label.toLowerCase()}`}</button><button type="button" className="hx-btn ghost block" onClick={() => setView(null)}><ChevronLeft size={15} aria-hidden="true" /> Back to the meals</button></div>;
+  else if (phase === 'ready' && shown.length > 0 && !searching) footer = (
+    <div className="hx-sheet-act">
+      <button type="button" className="hx-btn primary block" onClick={other} disabled={more || total <= SIZE}><RefreshCw size={15} aria-hidden="true" /> {more ? 'Loading…' : everySeen ? 'Start again' : `Show other ${SIZE}`}</button>
+      {at > 0 && <button type="button" className="hx-btn ghost block" onClick={() => setAt(at - 1)}>Previous {SIZE}</button>}
+    </div>
+  );
+
+  return (
+    <Sheet open={open} onClose={view ? () => setView(null) : onClose} title={title} footer={footer}>
+      <div className="hx-sheet">
+        {!view && (
+          <>
+            <label className="hx-search"><Search size={16} aria-hidden="true" /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${step.label.toLowerCase()} meals`} aria-label="Search meals" maxLength={50} /></label>
+            {prevMissing && <p className="hx-hint"><Info size={15} aria-hidden="true" /> Choose {prevStep} first, so your {step.label.toLowerCase()} suggestions fit the rest of your day.</p>}
+            <div className="hx-segs" role="group" aria-label="Food type">
+              {[['vegetarian', 'Veg'], ['non-vegetarian', 'Non-veg']].map(([k, t]) => <button key={k} type="button" aria-pressed={diet === k} className={diet === k ? 'on' : ''} onClick={() => setDiet(k)}>{t}</button>)}
+            </div>
+            {cuisines.length > 1 && (
+              <div className="hx-cuis" role="group" aria-label="Cuisine">
+                {cuisines.map((c) => <button key={c} type="button" aria-pressed={cuisine === c} className={cuisine === c ? 'on' : ''} onClick={() => setCuisine(c)}>{c === 'All' ? 'All cuisines' : c}</button>)}
+              </div>
+            )}
+            {phase === 'ready' && searching && <p className="hx-fine">{lastFound} meals found for "{qd}"{total > lastFound ? ' (showing the best 10)' : ''}</p>}
+            {phase === 'ready' && !searching && <p className="hx-fine">{at === 0 ? 'Top picks for you' : `More ideas, set ${at + 1}`} · {Math.min(seen.length, total)} of {total} seen</p>}
+            {msg && <p className="hx-warn" role="alert">{msg}</p>}
+            {phase === 'loading' && <div className="hx-skel" aria-busy="true"><i /><i /><i /></div>}
+            {phase === 'error' && <button type="button" className="hx-btn outline block" onClick={load}>Try again</button>}
+            {phase === 'locked' && <p className="hx-text">Your plan has ended. Choose a plan to pick meals.</p>}
+            {phase === 'ready' && shown.length === 0 && <p className="hx-empty">No meals found. Try other words, another cuisine or the other food type.</p>}
+            {phase === 'ready' && (
+              <ul className="hx-card-list">
+                {shown.map((m) => {
+                  const n = nOf(m); const add = sugOf(m)?.meal; const isCurrent = m._id === currentId;
+                  return (
+                    <li key={m._id} className={`hx-pick${isCurrent ? ' cur' : ''}`}>
+                      <button type="button" className="hx-pick-top" onClick={() => openDetails(m)} aria-label={`Details for ${m.name}`}>
+                        <Photo src={m.imageUrl} alt="" className="hx-pick-pic" iconSize={22} />
+                        <span className="hx-pick-txt"><strong>{m.name}</strong><small>{[m.cuisine, m.recommendation?.fit].filter(Boolean).join(' · ')}</small>{add && <small>With add-on: {add.name}</small>}</span>
+                      </button>
+                      <NutrientMap n={n} targets={targets} />
+                      <div className="hx-pick-act">
+                        <button type="button" className="hx-btn outline sm" onClick={() => openDetails(m)}><Info size={15} aria-hidden="true" /> Details</button>
+                        {isCurrent ? <span className="hx-btn ghost sm" aria-label="Current meal"><Check size={15} aria-hidden="true" /> Current</span>
+                          : <button type="button" className="hx-btn primary sm" disabled={saving} onClick={() => save(m, add ? [{ meal: add }] : [])} aria-label={`Choose ${m.name}`}>{saving ? 'Saving…' : 'Choose'}</button>}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            <p className="hx-fine">Nutrition is an estimate for your portion, shown against your daily target. Not medical advice.</p>
+          </>
+        )}
+        {view && <MealChoice used={usedElsewhere} meal={view} addons={addons} setAddons={setAddons} kind={kind} step={step} diet={diet} targets={targets} images={images} plate={current.picks[step.id]?._id === view._id ? current : null} msg={msg} />}
+      </div>
+    </Sheet>
+  );
+}
+
+// Full details of a meal that is not chosen yet, with the add-on choice. Nothing is saved until "Choose" is pressed.
+function MealChoice({ used, meal, addons, setAddons, kind, step, diet, targets, msg }) {
+  const rec = meal.recommendation;
+  const n = addons.reduce((s, a) => combineNutrition(s, a.meal.nutritionPerServing), meal.nutritionPerServing || {});
+  const [opts, setOpts] = useState(null);
+  useEffect(() => {
+    if (kind !== 'basic') { setOpts([]); return undefined; }
+    let off = false; setOpts(null);
+    api.get('/meals/addon-options', { params: { slot: step.id, mealId: meal._id, dietType: diet } }).then((r) => { if (!off) setOpts(r.data.options || []); }).catch(() => { if (!off) setOpts([]); });
+    return () => { off = true; };
+  }, [kind, step.id, meal._id, diet]);
+  const sugg = meal.addon?.meal ? [{ meal: meal.addon.meal, combined: null }] : [];
+  const have = addons.filter((a) => !sugg.some((g) => g.meal._id === a.meal._id)).map((a) => ({ meal: a.meal, combined: null }));
+  const list = kind === 'basic' ? (opts || []).filter((o) => !used.has(o.meal._id) || addons.some((a) => a.meal._id === o.meal._id)) : [...have, ...sugg];
+  const chosen = new Set(addons.map((a) => a.meal._id));
+  const toggle = (o) => setAddons(chosen.has(o.meal._id) ? addons.filter((a) => a.meal._id !== o.meal._id) : kind === 'basic' ? [{ meal: o.meal }] : [...addons, { meal: o.meal }]);
+  const comps = (meal.components || []).filter((c) => c.name);
+  const portion = meal.portion;
+  return (
+    <>
+      {msg && <p className="hx-warn" role="alert">{msg}</p>}
+      {addons.length > 0 ? <Combo items={[{ name: meal.name, image: meal.imageUrl }, ...addons.map((a) => ({ name: a.meal.name, image: a.meal.imageUrl }))]} /> : <Photo src={meal.imageUrl} alt={meal.name} className="hx-photo-ph" iconSize={40} />}
+      <div className="hx-chips">
+        {rec?.fit && <span className="hx-chip fit">{rec.fit}</span>}{meal.cuisine && <span className="hx-chip">{meal.cuisine}</span>}
+        {meal.digestiveProfile?.digestiveLoad && <span className="hx-chip">{meal.digestiveProfile.digestiveLoad} to digest</span>}
+        {meal.madeInLast3Days && <span className="hx-chip">Made in the last 3 days</span>}
+        {(meal.healthLabels || []).map((l) => <span key={l.disease} className="hx-chip">{l.verdict === 'good' ? '✓' : '✕'} {l.text}</span>)}
+      </div>
+      {rec?.reason && (<><h5>Why we suggest it</h5><p className="hx-text">{rec.reason}</p></>)}
+      <h5>{addons.length ? 'Together, this plate gives' : 'This meal gives'} (estimate)</h5>
+      <NutrientMap n={n} targets={targets} />
+      {rec?.percentOfDaily && <p className="hx-text">Covers about <b>{rec.percentOfDaily.calories}%</b> of your day's energy and <b>{rec.percentOfDaily.protein}%</b> of your protein{rec.remainingAfter ? `. Left for the day after this: ${fmt(rec.remainingAfter.calories)} kcal and ${fmt(rec.remainingAfter.protein)} g protein` : ''}.</p>}
+
+      {(list.length > 0 || kind === 'basic') && (
+        <>
+          <h5>Add-on (optional)</h5>
+          {opts === null && kind === 'basic' ? <div className="hx-skel"><i style={{ height: 80 }} /></div> : list.length === 0 ? <p className="hx-empty">No add-on is available for this meal right now.</p> : (
+            <div className="hx-addon-opts">
+              {list.map((o) => (
+                <button key={o.meal._id} type="button" className={`hx-addon-opt${chosen.has(o.meal._id) ? ' on' : ''}`} aria-pressed={chosen.has(o.meal._id)} onClick={() => toggle(o)}>
+                  <Photo src={o.meal.imageUrl} alt="" className="hx-combo-pic" iconSize={20} />
+                  <strong>{o.meal.name}</strong>
+                  <small>{Math.round(o.meal.nutritionPerServing?.calories || 0)} kcal{o.combined ? ` · together ${Math.round(o.combined.calories)}` : ''}</small>
+                  <small>{chosen.has(o.meal._id) ? 'Added. Tap to remove' : 'Tap to add'}</small>
+                </button>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+
+      {kind === 'basic'
+        ? (<><h5>What to serve, by age</h5><AgePortions mealId={meal._id} /></>)
+        : comps.length > 0 && (<><h5>On your plate</h5><ul className="hx-plate">{comps.map((c) => <li key={c.name}><span>{c.name}</span><b>{c.quantityText ?? c.quantity} {c.unit}</b></li>)}</ul>
+          {portion && portion.percentChange !== 0 && <p className="hx-text">Adjusted for your age, goal, height and weight: <b>{portion.percentChange > 0 ? '+' : ''}{portion.percentChange}%</b> compared with {portion.referenceLabel || `a ${portion.referenceWeightKg} kg person`}.</p>}</>)}
+      {meal.dietitianNote && <p className="hx-text">Dietitian note: {meal.dietitianNote}</p>}
+      <p className="hx-fine">Estimates from the ingredients, not medical advice. Check ingredients for allergies yourself.</p>
+    </>
+  );
+}

@@ -5,7 +5,8 @@ import api, { errorMessage } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { addDays, todayKey } from '../utils/date';
 import { stepIcon } from '../planner/adapters';
-import { Button, Card, Chip, Empty, Segmented, Skeleton } from '../ui/Kit';
+import { Button, Card, Chip, Empty, Photo, Segmented, Skeleton } from '../ui/Kit';
+import { Combo, NutrientMap } from '../meal/parts';
 import './Calendar.css';
 
 const title = (s) => s.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
@@ -14,33 +15,53 @@ const parts = (key) => {
   return { wk: d.toLocaleDateString('en-IN', { weekday: 'short', timeZone: 'UTC' }), day: d.getUTCDate(), mon: d.toLocaleDateString('en-IN', { month: 'short', timeZone: 'UTC' }) };
 };
 
-function DayCard({ day, plan, today }) {
+function DayCard({ day, plan, images, today }) {
   const p = parts(day);
   const editable = day >= today;
+  const items = plan?.items || [];
+  const mains = items.filter((i) => !i.addon);
+  const addonsOf = (slot) => items.filter((i) => i.addon && (i.addedTo || i.slot) === slot);
+  const photo = (id) => images?.[id] || null;
   return (
-    <article className={`cal-day${day === today ? ' today' : ''}`}>
+    <article className={`cal-day${day === today ? ' today' : ''}${plan ? '' : ' empty'}`}>
       <div className="cal-date"><small>{p.wk}</small><b>{p.day}</b><small>{p.mon}</small></div>
       <div className="cal-main">
         <div className="cal-top">
-          <span>{day === today ? <Chip tone="dark">Today</Chip> : plan ? <Chip>Planned</Chip> : <span className="ui-muted">No plan</span>}</span>
+          <span>{day === today ? <Chip tone="dark">Today</Chip> : plan ? <Chip>Planned</Chip> : <span className="ui-muted">Nothing planned</span>}</span>
           {editable && <Link className="cal-edit" to={`/planner?date=${day}`}>{plan ? <><Pencil size={14} aria-hidden="true" /> Edit</> : <><Plus size={14} aria-hidden="true" /> Plan</>}</Link>}
         </div>
         {plan && (
           <>
             <ul className="cal-items">
-              {plan.items.map((i) => {
-                const Icon = stepIcon(i.stepId || i.slot);
-                return <li key={`${i.stepId || i.slot}-${i.mealId}`}><Icon size={16} aria-hidden="true" /><span><small>{i.label || title(i.slot)}</small>{i.mealName}</span></li>;
+              {mains.map((i) => {
+                const slot = i.stepId || i.slot;
+                const Icon = stepIcon(slot);
+                const extra = addonsOf(i.slot);
+                return (
+                  <li key={`${slot}-${i.mealId}`}>
+                    {extra.length ? <Combo compact items={[{ name: i.mealName, image: photo(i.mealId) }, ...extra.map((a) => ({ name: a.mealName, image: photo(a.mealId) }))]} /> : <Photo src={photo(i.mealId)} alt="" className="cal-pic" iconSize={18} />}
+                    <span><small><Icon size={12} aria-hidden="true" /> {i.label || title(i.slot)}</small><b>{[i.mealName, ...extra.map((a) => a.mealName)].join(' + ')}</b>{i.portionText && <em>{i.portionText}</em>}</span>
+                  </li>
+                );
               })}
             </ul>
-            <p className="ui-muted">{Math.round(plan.totals.calories)} kcal · {Math.round(plan.totals.protein)} g protein</p>
+            <p className="cal-sum"><b>{Math.round(plan.totals.calories)}</b> kcal <i /> <b>{Math.round(plan.totals.protein)}</b> g protein</p>
             <details className="fold">
-              <summary>Nutrition details</summary>
+              <summary>Details for this day</summary>
               <div className="fold-body">
-                {plan.items.map((i) => (
-                  <div key={`d-${i.stepId || i.slot}-${i.mealId}`} className="cal-row"><span>{i.label || title(i.slot)}</span><span>{Math.round(i.nutrition.calories)} kcal · {Math.round(i.nutrition.protein)}p · {Math.round(i.nutrition.carbohydrates)}c · {Math.round(i.nutrition.fat)}f</span></div>
-                ))}
-                <div className="cal-row total"><span>Day total</span><span>{Math.round(plan.totals.calories)} kcal · {Math.round(plan.totals.protein)}p · {Math.round(plan.totals.carbohydrates)}c · {Math.round(plan.totals.fat)}f · {Math.round(plan.totals.fiber)} fibre</span></div>
+                <h5 className="msheet-h">Whole day (estimate)</h5>
+                <NutrientMap n={plan.totals} label="of your day" />
+                {mains.map((i) => {
+                  const withExtra = [i, ...addonsOf(i.slot)];
+                  const sum = withExtra.reduce((t, x) => ({ calories: t.calories + (x.nutrition?.calories || 0), protein: t.protein + (x.nutrition?.protein || 0), carbohydrates: t.carbohydrates + (x.nutrition?.carbohydrates || 0), fat: t.fat + (x.nutrition?.fat || 0), fiber: t.fiber + (x.nutrition?.fiber || 0) }), { calories: 0, protein: 0, carbohydrates: 0, fat: 0, fiber: 0 });
+                  return (
+                    <div key={`d-${i.stepId || i.slot}-${i.mealId}`} className="cal-meal">
+                      <h5 className="msheet-h">{i.label || title(i.slot)}: {withExtra.map((x) => x.mealName).join(' + ')}</h5>
+                      <NutrientMap n={sum} label="of your day" />
+                    </div>
+                  );
+                })}
+                <p className="hx-fine">Numbers are estimates, not medical advice.</p>
               </div>
             </details>
           </>
@@ -100,7 +121,7 @@ export default function Calendar() {
       </header>
       <Segmented value={tab} onChange={setTab} label="Calendar view" options={[['upcoming', `Upcoming (${upcoming.length})`], ['history', `History (${history.length})`]]} />
       {shown.length === 0 ? <Empty title="Nothing here yet" text="Days will show up as you plan them." action={<Link to="/planner" className="ui-btn primary small">Plan a day</Link>} /> : (
-        <div className="cal-list">{shown.map((d) => <DayCard key={d} day={d} plan={byDate[d]} today={today} />)}</div>
+        <div className="cal-list">{shown.map((d) => <DayCard key={d} day={d} plan={byDate[d]} images={data.images} today={today} />)}</div>
       )}
       <Button variant="soft" block onClick={() => setTab(tab === 'upcoming' ? 'history' : 'upcoming')}>{tab === 'upcoming' ? 'See past days' : 'See upcoming days'}</Button>
     </div>

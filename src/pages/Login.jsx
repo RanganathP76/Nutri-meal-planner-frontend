@@ -4,10 +4,12 @@ import { useAuth } from '../context/AuthContext';
 import { errorMessage } from '../api/client';
 import GoogleButton from '../components/GoogleButton';
 import LegalLinks from '../components/LegalLinks';
+import { useSite } from '../context/SiteContext';
 import AuthShell from '../components/AuthShell';
 
 export default function Login() {
   const { user, googleSignIn, notice } = useAuth();
+  const site = useSite();
   const navigate = useNavigate();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -28,7 +30,7 @@ export default function Login() {
   };
 
   return (
-    <AuthShell eyebrow="Welcome back" title="Log in to FitRatio" sub="Use the Google account you registered with.">
+    <AuthShell eyebrow="Welcome back" title={`Log in to ${site.appName}`} sub="Use the Google account you registered with.">
       {notice && <p className="error-text">{notice}</p>}
       <GoogleButton onCredential={onCredential} text="signin_with" disabled={busy} />
       {busy && <p className="ui-muted" style={{ textAlign: 'center' }}>Signing you in…</p>}

@@ -3,7 +3,9 @@ import { Droplets } from 'lucide-react';
 import api, { errorMessage } from '../api/client';
 import { ALLERGENS } from '../utils/allergens';
 import { Button, Chip, Photo, Progress, Quality, Ring, Segmented, Sheet } from '../ui/Kit';
-import { balanceOf } from '../utils/balance';
+import { balanceOf, reasonOf } from '../utils/balance';
+import { NutrientMap } from '../meal/parts';
+import '../meal/meal.css';
 import { targetLabel } from './adapters';
 
 const ROWS = [['calories', 'Calories', 'kcal', ''], ['protein', 'Protein', 'g', 'lilac'], ['carbohydrates', 'Carbs', 'g', 'accent'], ['fat', 'Fat', 'g', 'sky'], ['fiber', 'Fibre', 'g', '']];
@@ -25,18 +27,22 @@ export function BalanceSheet({ open, onClose, targets, eaten, waterLitres, child
         </div>
       </div>
       <p className="ui-muted">Nobody eats exactly 100% every day. Good and Great both mean you are on track.</p>
+      <h5 className="msheet-h">Five main nutrients (estimate)</h5>
+      <NutrientMap n={eaten} targets={targets} />
+      <h5 className="msheet-h">What it means</h5>
       <div className="stack">
         {ROWS.slice(1).map(([k, label, unit, tone]) => {
           const b = balanceOf(eaten[k], targets[k]);
           return (
             <div key={k}>
               <div className="bal-row"><span>{label} <Quality b={b} /></span><span className="ui-muted">{Math.round(eaten[k])} / {Math.round(targets[k])} {unit}</span></div>
-              <Progress value={b.percent} tone={tone} />
+              <Progress value={Math.min(100, b.percent)} tone={tone} />
+              <p className="bal-why">{reasonOf(k, label, b)}</p>
             </div>
           );
         })}
       </div>
-      <p className="ui-muted">Still to eat: about {left('protein')} g protein, {left('fiber')} g fibre.</p>
+      <p className="ui-muted">Still to plan: about {left('protein')} g protein, {left('fiber')} g fibre.</p>
       {waterLitres ? <div className="water-note"><Droplets size={18} aria-hidden="true" /> Drink about <strong>{waterLitres} litres</strong> of water today</div> : null}
       {children}
       <p className="ui-muted">Targets and totals are estimates to guide you, not medical advice.</p>

@@ -13,6 +13,7 @@ import Plans from './pages/Plans';
 import Account from './pages/Account';
 import PaymentResult from './pages/PaymentResult';
 import PlannerSwitch from './pages/PlannerSwitch';
+import Ai from './pages/Ai';
 import GymOnboarding from './pages/GymOnboarding';
 import IndividualOnboarding from './pages/IndividualOnboarding';
 import Terms from './pages/Terms';
@@ -44,6 +45,7 @@ export default function App() {
               <Route path="/account" element={<Account />} />
               <Route path="/payment/:result" element={<PaymentResult />} />
               <Route path="/planner" element={<PlannerSwitch />} />
+              <Route path="/ai" element={<Ai />} />
               <Route path="/gym/setup" element={<GymOnboarding />} />
               <Route path="/individual/setup" element={<IndividualOnboarding />} />
             </Route>

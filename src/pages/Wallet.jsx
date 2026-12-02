@@ -1,3 +1,4 @@
+import { useSite } from '../context/SiteContext';
 import { useEffect, useState } from 'react';
 import { Share2, Copy, ArrowDownToLine, ArrowUpRight, ArrowDownLeft, Inbox } from 'lucide-react';
 import api, { errorMessage } from '../api/client';
@@ -17,6 +18,7 @@ const EMPTY = { amount: '', upiId: '', accountHolder: '', accountNumber: '', ifs
 const day = (d) => new Date(d).toLocaleDateString('en-IN');
 
 export default function Wallet() {
+  const site = useSite();
   const { notify, confirm } = useFeedback();
   const [wallet, setWallet] = useState(null);
   const [tab, setTab] = useState('overview');
@@ -46,7 +48,7 @@ export default function Wallet() {
 
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
   const referralLink = wallet ? `${window.location.origin}/register?ref=${wallet.referralCode}` : '';
-  const shareText = wallet ? `Join Nutrition Planner and plan balanced meals. Use my code ${wallet.referralCode}: ${referralLink}` : '';
+  const shareText = wallet ? `Join ${site.appName} and plan balanced meals. Use my code ${wallet.referralCode}: ${referralLink}` : '';
 
   const share = async () => {
     if (navigator.share) { navigator.share({ text: shareText }).catch(() => {}); return; }

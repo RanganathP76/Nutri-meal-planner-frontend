@@ -34,3 +34,16 @@ export function weakest(eaten, targets, keys) {
   }
   return worst;
 }
+
+// One calm sentence on why a nutrient reads low or high, so the customer is never left guessing. Estimates only.
+const MORE = { protein: 'a meal with dal, paneer, eggs, curd, chicken or fish', carbohydrates: 'a roti, rice or fruit', fat: 'a few nuts or seeds', fiber: 'vegetables, salad, fruit or whole grains' };
+export function reasonOf(key, label, b) {
+  const name = label.toLowerCase();
+  if (b.tone === 'none') return `Pick a meal to see how your ${name} adds up.`;
+  if (b.tone === 'low') return `${label} is at ${b.percent}% of your target. Your meals so far carry little of it. Try ${MORE[key] || 'another meal'}.`;
+  if (b.tone === 'fair') return `${label} is at ${b.percent}%. Close, and one more pick can top it up.`;
+  if (b.tone === 'good' || b.tone === 'great') return `${label} is at ${b.percent}%. That is right where we want it.`;
+  if (key === 'fiber') return `Fibre is at ${b.percent}% because your picks have plenty of vegetables, dal or whole grains. This is usually fine. Drink water through the day.`;
+  if (key === 'fat') return `Fat is at ${b.percent}%. Choose a lighter meal next if you want to bring it down.`;
+  return `${label} is at ${b.percent}%, a little above your target. That is fine for one day. You can choose a lighter meal next.`;
+}
