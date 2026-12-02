@@ -100,7 +100,9 @@ export default function ReplaceSheet({ open, onClose, kind, step, day, date, die
   const title = view ? view.name : currentId ? `Replace ${step.label.toLowerCase()}` : `Choose ${step.label.toLowerCase()}`;
   const nOf = (m) => m.nutritionPerServing || {};
   let footer = null;
-  if (view) footer = <div className="hx-sheet-act"><button type="button" className="hx-btn primary block" disabled={saving || view._id === currentId && addons.length === current.addons.filter((a) => a.target === step.id).length && addons.every((a) => current.addons.some((c) => c.mealId === a.meal._id))} onClick={() => save(view, addons)}>{saving ? 'Saving…' : view._id === currentId ? 'Update this meal' : `Done: add to ${step.label.toLowerCase()}`}</button><button type="button" className="hx-btn ghost block" onClick={() => setView(null)}><ChevronLeft size={15} aria-hidden="true" /> Back to the meals</button></div>;
+  const ownNow = current.addons.filter((a) => a.target === step.id);
+  const unchanged = Boolean(view) && view._id === currentId && addons.length === ownNow.length && addons.every((a) => ownNow.some((c) => c.mealId === a.meal._id));
+  if (view) footer = <div className="hx-sheet-act"><button type="button" className="hx-btn primary block" disabled={saving || unchanged} onClick={() => save(view, addons)}>{saving ? 'Saving…' : view._id === currentId ? 'Update this meal' : `Done: add to ${step.label.toLowerCase()}`}</button><button type="button" className="hx-btn ghost block" onClick={() => setView(null)}><ChevronLeft size={15} aria-hidden="true" /> Back to the meals</button></div>;
   else if (phase === 'ready' && shown.length > 0 && !searching) footer = (
     <div className="hx-sheet-act">
       <button type="button" className="hx-btn primary block" onClick={other} disabled={more || total <= SIZE}><RefreshCw size={15} aria-hidden="true" /> {more ? 'Loading…' : everySeen ? 'Start again' : `Show other ${SIZE}`}</button>
