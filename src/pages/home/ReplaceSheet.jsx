@@ -17,7 +17,7 @@ const asList = (a) => (a ? [a] : []);
 //  List: three meals at a time, Veg or Non-veg, a cuisine row, "Show other 3". Tap a meal for its full details.
 //  Details: the plate (meal and add-on together), five nutrients in colour, what is on the plate, why it was suggested, add-on choice.
 // It uses the same server ranking and the same save as the planner, so what is chosen here is exactly what the planner would save.
-export default function ReplaceSheet({ open, onClose, kind, step, day, date, dietType: startDiet, targets, eaten = null, images, onSaved, draft = null, onPick = null, onRemove = null }) {
+export default function ReplaceSheet({ open, onClose, kind, step, day, date, dietType: startDiet, targets, eaten = null, micro = null, images, onSaved, draft = null, onPick = null, onRemove = null }) {
   const adapter = useMemo(() => makeAdapter(kind), [kind]);
   const [diet, setDiet] = useState(startDiet || 'vegetarian');
   const [cuisine, setCuisine] = useState('All');
@@ -175,14 +175,14 @@ export default function ReplaceSheet({ open, onClose, kind, step, day, date, die
             <p className="hx-fine">Nutrition is an estimate for your portion, shown against your daily target. Not medical advice.</p>
           </>
         )}
-        {view && <MealChoice eaten={eaten} used={usedElsewhere} meal={view} addons={addons} setAddons={setAddons} kind={kind} step={step} diet={diet} targets={targets} images={images} plate={current.picks[step.id]?._id === view._id ? current : null} msg={msg} />}
+        {view && <MealChoice micro={micro} eaten={eaten} used={usedElsewhere} meal={view} addons={addons} setAddons={setAddons} kind={kind} step={step} diet={diet} targets={targets} images={images} plate={current.picks[step.id]?._id === view._id ? current : null} msg={msg} />}
       </div>
     </Sheet>
   );
 }
 
 // Full details of a meal that is not chosen yet, with the add-on choice. Nothing is saved until "Choose" is pressed.
-function MealChoice({ eaten, used, meal, addons, setAddons, kind, step, diet, targets, msg }) {
+function MealChoice({ micro, eaten, used, meal, addons, setAddons, kind, step, diet, targets, msg }) {
   const rec = meal.recommendation;
   const n = addons.reduce((s, a) => combineNutrition(s, a.meal.nutritionPerServing), meal.nutritionPerServing || {});
   const [opts, setOpts] = useState(null);
@@ -227,7 +227,7 @@ function MealChoice({ eaten, used, meal, addons, setAddons, kind, step, diet, ta
         </>
       )}
 
-      <MealReport mealId={meal._id} slot={step.id} n={n} targets={targets} eaten={eaten} kind={kind} comps={comps} portionNote={portion && portion.percentChange !== 0 ? `Adjusted for your age, goal, height and weight: ${portion.percentChange > 0 ? '+' : ''}${portion.percentChange}% compared with ${portion.referenceLabel || `a ${portion.referenceWeightKg} kg person`}.` : ''} rec={rec} hasAddon={addons.length > 0} />
+      <MealReport micro={micro} factor={portion && portion.percentChange ? 1 + portion.percentChange / 100 : 1} mealId={meal._id} slot={step.id} n={n} targets={targets} eaten={eaten} kind={kind} comps={comps} portionNote={portion && portion.percentChange !== 0 ? `Adjusted for your age, goal, height and weight: ${portion.percentChange > 0 ? '+' : ''}${portion.percentChange}% compared with ${portion.referenceLabel || `a ${portion.referenceWeightKg} kg person`}.` : ''} rec={rec} hasAddon={addons.length > 0} />
       <p className="hx-fine">Estimates from the ingredients, not medical advice. Check ingredients for allergies yourself.</p>
     </>
   );

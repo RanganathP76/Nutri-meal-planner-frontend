@@ -12,11 +12,12 @@ import { useSite } from '../context/SiteContext';
 import { dayInsights } from '../meal/insights';
 import CheckinCard from '../components/CheckinCard';
 import { CORE, NO_TOTALS, daysLeft, fmt, greeting, longDate, splitItems, useHomeData } from './home/homeData';
+import { FreeHome } from './home/FreePreview';
 import DateStrip from './home/DateStrip';
 import DayPlan from './home/DayPlan';
 import { EnergyCard, EngineCard, StreakCard, WaterCard, WeekChart } from './home/Extras';
 import { NutriRings } from '../meal/Nutri';
-import { PlanSheet, TrustSheet, macroView } from './home/DetailSheets';
+import { AllNutrients, NutrientDetails, PlanSheet, TrustSheet, Vitamins, macroView } from './home/DetailSheets';
 import './Home.css';
 
 // Home: the day at a glance (ring and bars), today's plate to swipe through, your targets and goal, and the week.
@@ -88,10 +89,11 @@ export default function Home() {
   const [params, setParams] = useSearchParams();
   const want = params.get('date');
   const [date, setDate] = useState(want && /^\d{4}-\d{2}-\d{2}$/.test(want) && want >= today ? want : today);
-  const data = useHomeData({ custom, base, today: date });
+  const data = useHomeData({ custom, base, today: date, free: !active });
   // A date in the link (from "Open planner", or after saving a day) is used once, then removed, so a reload opens on today
   useEffect(() => { if (params.has('date')) setParams({}, { replace: true }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const [sheet, setSheet] = useState(null); // 'why' | 'plan' | 'trust'
+  const [sheet, setSheet] = useState(null); // 'why' | 'plan' | 'trust' | 'micro'
+  const [pick, setPick] = useState(null); // one vitamin or mineral, opened for its reason
   const close = () => setSheet(null);
   const first = (user.fullName || 'there').split(' ')[0];
   const loading = data.status === 'loading' || (data.status === 'ready' && data.forDate !== date);
@@ -124,6 +126,19 @@ export default function Home() {
   const insights = targets && hasMeals ? dayInsights(whyRows) : [];
   const list = (arr) => arr.length < 2 ? arr[0] : `${arr.slice(0, -1).join(', ')} and ${arr[arr.length - 1]}`;
 
+  // No plan yet: blurred analytics and rows of meals to look at. Customers with a plan never see this.
+  if (!active && data.status !== 'ready') {
+    return (
+      <div className="home">
+        <header className="hm-greet">
+          <div><small>{greeting()}</small><h1>{first}</h1></div>
+          <Link to="/wallet" className="hm-wallet" aria-label="Referral earnings"><WalletIcon size={15} aria-hidden="true" />₹{data.balance ?? 0}</Link>
+        </header>
+        <FreeHome />
+      </div>
+    );
+  }
+
   return (
     <div className="home">
       <header className="hm-greet">
@@ -144,6 +159,16 @@ export default function Home() {
         </section>
       )}
       {locked && <DayPlan data={data} date={date} today={today} planType={planType} onChanged={data.reload} />}
+
+      {!locked && !needsSetup && data.status === 'ready' && (
+        <section aria-label="Nutrients your day needs" className="hm-needs">
+          <div className="hm-sec"><h2>Nutrients your day needs</h2></div>
+          <p className="hm-needs-lead">{custom ? 'Worked out for your age, sex, height, weight, activity and goal.' : 'Worked out for the default adult on the Basic plan.'}</p>
+          <Card>
+            <Vitamins micro={meta.micro} nutrients={day?.nutrients} hasMeals={hasMeals} diet={diet} dayOpen={missing.length > 0} onOpen={setPick} onAll={() => setSheet('micro')} />
+          </Card>
+        </section>
+      )}
 
       {!locked && !needsSetup && data.status === 'ready' && (
         <section aria-label="More about your day" className="hm-more">
@@ -285,6 +310,8 @@ export default function Home() {
       <p className="hm-note"><Link to="/calendar" className="hm-link">See past days in the calendar</Link></p>
 
       {targets && <WhySheet open={sheet === 'why'} onClose={close} eaten={eaten} targets={targets} steps={steps} split={split} diet={diet} hasMeals={hasMeals} />}
+      {meta.micro && <AllNutrients open={sheet === 'micro'} onClose={close} micro={meta.micro} nutrients={day?.nutrients} hasMeals={hasMeals} diet={diet} dayOpen={missing.length > 0} onPick={setPick} />}
+      <NutrientDetails m={pick} onClose={() => setPick(null)} diet={diet} />
       <PlanSheet open={sheet === 'plan'} onClose={close} plan={plan} />
       <TrustSheet open={sheet === 'trust'} onClose={close} custom={custom} />
     </div>

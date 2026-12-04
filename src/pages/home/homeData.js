@@ -3,13 +3,14 @@ import api, { errorMessage } from '../../api/client';
 
 // Everything Home needs for one day, loaded in one go. Each piece can fail on its own without blanking the page.
 //  status: loading | ready | locked (no active plan) | error
-export function useHomeData({ custom, base, today }) {
-  const [state, setState] = useState({ status: 'loading' });
+export function useHomeData({ custom, base, today, free = false }) {
+  // A customer without a plan starts on the locked preview straight away, so they never wait on a loading screen
+  const [state, setState] = useState({ status: free ? 'locked' : 'loading' });
   const [tick, setTick] = useState(0);
 
   useEffect(() => {
     let live = true;
-    setState((o) => (o.status === 'ready' ? o : { status: 'loading' }));
+    setState((o) => (o.status === 'ready' || free ? o : { status: 'loading' }));
     Promise.allSettled([
       api.get(custom ? `${base}/day/${today}` : `/planner/day/${today}`),
       api.get('/wallet/my-wallet'),
@@ -20,7 +21,7 @@ export function useHomeData({ custom, base, today }) {
       const balance = w.status === 'fulfilled' ? w.value.data.balance : null;
       const code = [d, t, c].map((r) => (r.status === 'rejected' ? r.reason?.response?.data?.code : null));
       if (code.includes('SUBSCRIPTION_REQUIRED')) { setState({ status: 'locked', balance }); return; }
-      if (d.status === 'rejected' && t.status === 'rejected') { setState({ status: 'error', message: errorMessage(d.reason) }); return; }
+      if (d.status === 'rejected' && t.status === 'rejected') { if (free) { setState({ status: 'locked', balance }); return; } setState({ status: 'error', message: errorMessage(d.reason) }); return; }
       const meta = t.status === 'fulfilled' ? t.value.data : {};
       setState({
         status: 'ready',
@@ -34,7 +35,7 @@ export function useHomeData({ custom, base, today }) {
       });
     });
     return () => { live = false; };
-  }, [custom, base, today, tick]);
+  }, [custom, base, today, tick, free]);
 
   const reload = useCallback(() => setTick((n) => n + 1), []);
   const patchMeta = useCallback((next) => setState((o) => ({ ...o, meta: { ...o.meta, ...next } })), []);

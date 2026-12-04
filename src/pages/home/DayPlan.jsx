@@ -124,11 +124,11 @@ export default function DayPlan({ data, date, today, planType, onChanged }) {
       </ol>
       {split.extras.length > 0 && <p className="dp-extra">Extra: {split.extras.map((x) => x.mealName).join(', ')}</p>}
 
-      {step && sheet.type === 'pick' && <ReplaceSheet open onClose={close} kind={planType} step={step} day={day} date={date} dietType={diet} targets={targets} eaten={eaten} images={images} onRemove={() => { close(); remove(step); }} onSaved={(st, meal, n) => refresh(`${st.label} is now ${meal.name}${n ? ' with an add-on' : ''}.`)} />}
+      {step && sheet.type === 'pick' && <ReplaceSheet open onClose={close} micro={meta.micro || null} kind={planType} step={step} day={day} date={date} dietType={diet} targets={targets} eaten={eaten} images={images} onRemove={() => { close(); remove(step); }} onSaved={(st, meal, n) => refresh(`${st.label} is now ${meal.name}${n ? ' with an add-on' : ''}.`)} />}
       {step && sheet.type === 'addon' && <AddonSheet open onClose={close} kind={planType} step={step} day={day} date={date} dietType={diet} onSaved={(m) => refresh(m ? `${m.name} added to ${step.label.toLowerCase()}.` : 'Add-on removed.')} />}
       {step && sheet.type === 'age' && split.mainOf(step.id) && <AgeSheet open onClose={close} items={[split.mainOf(step.id), ...split.addonsOf(step.id)].map((p) => ({ mealId: p.mealId, name: p.mealName }))} />}
       {step && sheet.type === 'details' && split.mainOf(step.id) && (
-        <PlanDetailsSheet open onClose={close} step={step} item={split.mainOf(step.id)} addons={split.addonsOf(step.id)} images={images} targets={targets} eaten={eaten} kind={planType} readOnly={readOnly}
+        <PlanDetailsSheet open onClose={close} micro={meta.micro || null} step={step} item={split.mainOf(step.id)} addons={split.addonsOf(step.id)} images={images} targets={targets} eaten={eaten} kind={planType} readOnly={readOnly}
           onReplace={() => setSheet({ type: 'pick', id: step.id })} onRemove={() => { close(); remove(step); }} />
       )}
       {!readOnly && today && date !== today && <p className="dp-fine">Planning ahead for this day. Your choices are saved as soon as you tap Done.</p>}

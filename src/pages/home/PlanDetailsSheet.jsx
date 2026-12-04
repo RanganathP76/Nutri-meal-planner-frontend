@@ -7,7 +7,7 @@ const KEYS = ['calories', 'protein', 'carbohydrates', 'fat', 'fiber'];
 
 // Full details of a meal that is in the plan (or in an AI option): the plate, every number, why, checks, health conditions.
 // readOnly is true for days that have passed. Then there is only Close.
-export default function PlanDetailsSheet({ open, onClose, step, item, addons = [], images, targets, eaten, kind, rec = null, readOnly = false, onReplace, onRemove }) {
+export default function PlanDetailsSheet({ open, onClose, step, item, addons = [], images, targets, eaten, kind, rec = null, micro = null, readOnly = false, onReplace, onRemove }) {
   if (!item) return null;
   const plate = [item, ...addons];
   const n = Object.fromEntries(KEYS.map((k) => [k, plateSum(plate, k) ?? 0]));
@@ -33,7 +33,7 @@ export default function PlanDetailsSheet({ open, onClose, step, item, addons = [
           {item.dietType && <span className="hx-chip">{item.dietType === 'non-vegetarian' ? 'Non-veg' : item.dietType === 'eggetarian' ? 'Egg' : 'Veg'}</span>}
           {addons.length > 0 && <span className="hx-chip fit">With add-on</span>}
         </div>
-        <MealReport mealId={item.mealId} slot={step.slot || step.id} n={n} targets={targets} eaten={eaten} kind={kind} comps={(item.components || []).filter((c) => c.name)} portionNote={note} rec={rec} hasAddon={addons.length > 0} />
+        <MealReport micro={micro} factor={Number(item.portionFactor) > 0 ? Number(item.portionFactor) : 1} mealId={item.mealId} slot={step.slot || step.id} n={n} targets={targets} eaten={eaten} kind={kind} comps={(item.components || []).filter((c) => c.name)} portionNote={note} rec={rec} hasAddon={addons.length > 0} />
         {addons.length > 0 && addons.map((a) => <p key={a.mealId} className="mr-note">Add-on: {a.mealName}{a.portionText ? ` (${a.portionText})` : ''}</p>)}
       </div>
     </Sheet>

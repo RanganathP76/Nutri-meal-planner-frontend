@@ -7,6 +7,7 @@ import { balanceOf } from '../utils/balance';
 import { BASIC_STEPS } from '../planner/adapters';
 import { AllergySheet } from '../planner/Sheets';
 import { Progress, Quality, useFeedback } from '../ui/Kit';
+import { FreePlanner } from './home/FreePreview';
 import DateStrip from './home/DateStrip';
 import DayPlan from './home/DayPlan';
 import { NO_TOTALS, splitItems, useHomeData } from './home/homeData';
@@ -28,7 +29,7 @@ export default function Planner() {
   // A date or step in the link is used once, then removed, so a reload opens on today
   useEffect(() => { if (params.has('date')) setParams((p) => { const n = new URLSearchParams(p); n.delete('date'); return n; }, { replace: true }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [allergy, setAllergy] = useState(false);
-  const data = useHomeData({ custom, base: `/${planType}`, today: date });
+  const data = useHomeData({ custom, base: `/${planType}`, today: date, free: !plan?.isActive });
 
   const split = useMemo(() => splitItems(data.day), [data.day]);
   const steps = custom ? data.meta?.steps || [] : BASIC_STEPS;
@@ -37,6 +38,15 @@ export default function Planner() {
   const b = balanceOf(eaten.calories, targets?.calories);
   const planned = steps.filter((s) => split.mainOf(s.id)).length;
   const missing = steps.filter((s) => !split.mainOf(s.id)).map((s) => s.label.toLowerCase());
+
+  if (!plan?.isActive && data.status !== 'ready') {
+    return (
+      <div className="pl">
+        <header className="pl-head"><h1>Meal planner</h1></header>
+        <FreePlanner />
+      </div>
+    );
+  }
 
   return (
     <div className="pl">

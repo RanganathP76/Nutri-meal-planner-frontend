@@ -407,7 +407,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--primary); box-sh
 .hm-body { display: flex; flex-direction: column; gap: 16px; }
 .hm-col { display: contents; }
 .hm-hero { order: 1; } .hm-body section[aria-label='Meals'] { order: 2; } .hm-body section[aria-label='Your goal'] { order: 3; }
-.hm-whycard { display: none; order: 4; } .hm-more { order: 5; } .hm-insight { order: 6; }
+.hm-whycard { display: none; order: 4; } .hm-needs { order: 4; } .hm-more { order: 5; } .hm-insight { order: 6; }
 
 @media (min-width: 1024px) {
   .shell { padding-left: 252px; }

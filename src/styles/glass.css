@@ -109,3 +109,7 @@ input, select, textarea { background: rgba(255, 255, 255, .85); border-color: rg
   .tab.active, .tab.centre.active { background: var(--primary-soft); color: var(--primary-deep); }
   .tab.centre, .tab.centre.active { background: var(--grad); color: #fff; box-shadow: 0 12px 22px -12px rgba(18, 163, 127, .9); }
 }
+
+/* Nutrients your day needs */
+.hm-needs-lead { margin: -4px 0 10px; font-size: 13px; color: var(--muted); }
+.hm-needs .ui-card { padding: 16px; }
