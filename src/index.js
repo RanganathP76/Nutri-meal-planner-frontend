@@ -7,10 +7,14 @@ import './styles/legacy.css';
 import App from './App';
 import { SiteProvider } from './context/SiteContext';
 import NutriGapSplash from './components/NutriGapSplash';
-import './styles/glass.css'; // after App so it overrides every component stylesheet
+import './styles/theme.css'; // after App so it overrides every component stylesheet: layout and sizes
+import './styles/glass.css'; // the glass skin: colours, frosted cards, gradients
 import { captureReferral } from './utils/referral';
 
 captureReferral();
+
+// The logo mark in headers is cut from the logo file; the address is set here so it also works when the app is served from a sub-folder
+document.documentElement.style.setProperty('--logo-url', `url(${process.env.PUBLIC_URL}/nutri-gap-logo.png)`);
 
 function AppEntry() {
   const [showSplash, setShowSplash] = useState(true);

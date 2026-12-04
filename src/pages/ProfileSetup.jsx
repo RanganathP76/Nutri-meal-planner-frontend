@@ -186,7 +186,7 @@ export default function ProfileSetup({ kind }) {
         {name === 'Food and health' && (
           <>
             <div className="ui-field"><span>Food preference</span></div>
-            <ChoiceChips label="Food preference" value={f.dietType} onChange={(dietType) => set({ dietType })} options={[['vegetarian', 'Vegetarian'], ['non-vegetarian', 'Non-vegetarian']]} />
+            <ChoiceChips label="Food preference" value={f.dietType} onChange={(dietType) => set({ dietType })} options={[['vegetarian', 'Vegetarian'], ['eggetarian', 'Eggetarian (eats eggs)'], ['non-vegetarian', 'Non-vegetarian']]} />
             <Allergies f={f} set={set} />
             <div className="ui-field"><span>Health conditions (optional)</span></div>
             <CheckPills label="Health conditions" value={f.healthConditions} onChange={(k) => set({ healthConditions: toggleCondition(f.healthConditions, k) })} options={DISEASES} />

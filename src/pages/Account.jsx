@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ChevronRight, Copy, CreditCard, FileText, HeartPulse, LifeBuoy, LogOut, RotateCcw, ShieldCheck, SlidersHorizontal, Smartphone, Wallet as WalletIcon, Gift } from 'lucide-react';
+import { ChevronRight, Copy, CreditCard, FileText, HeartPulse, LifeBuoy, LogOut, RotateCcw, ShieldCheck, SlidersHorizontal, Smartphone, Wallet as WalletIcon, Gift, CalendarDays } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { PLAN_NAMES } from '../utils/plans';
 import { Card, Chip, Button, Header, useFeedback } from '../ui/Kit';
@@ -78,6 +78,7 @@ export default function Account() {
         <h3>My account</h3>
         <Card className="acc-list">
           {setupPath && <Line to={setupPath} icon={SlidersHorizontal} label="Profile and daily targets" hint="Body, goal, allergies and health" />}
+          <Line to="/calendar" icon={CalendarDays} label="Calendar" hint="Your meals for the last 10 days and the next 7" />
           <Line to="/wallet" icon={WalletIcon} label="Wallet" hint="Earnings and withdrawals" />
           <Line to="/wallet" icon={Gift} label="Refer and earn" hint="Invite friends with your link" />
         </Card>

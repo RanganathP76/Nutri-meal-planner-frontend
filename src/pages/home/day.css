@@ -44,3 +44,10 @@
 .dp-slots { display: flex; gap: 6px; margin: 10px 0; }
 .dp-slots button { flex: 1; min-height: 40px; border: 0; border-radius: 12px; background: rgba(255, 255, 255, .7); font-weight: 700; color: var(--muted); cursor: pointer; }
 .dp-slots .on { background: var(--primary-deep); color: #fff; }
+.ds-row { display: flex; gap: 6px; overflow-x: auto; scroll-snap-type: x proximity; padding: 2px 2px 6px; scrollbar-width: none; }
+.ds-row::-webkit-scrollbar { display: none; }
+.ds-row button { flex: 0 0 52px; scroll-snap-align: center; }
+.ds-row .past { opacity: .62; background: rgba(255, 255, 255, .45); }
+.ds-row .past.on { opacity: 1; background: #6b7a8c; }
+.ds-row .now:not(.on) { border-color: var(--primary); }
+.ds-head h2 em { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: #e6ebf1; color: #5b6b7c; font-size: 11px; font-style: normal; font-weight: 800; vertical-align: middle; }

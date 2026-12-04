@@ -5,9 +5,10 @@ import { Sheet, Photo } from '../../ui/Kit';
 import { APP_SEED } from '../../utils/seed';
 import { makeAdapter } from '../../planner/adapters';
 import { combineNutrition } from '../../planner/mealHelpers';
-import { fmt } from './homeData';
-import AgePortions from '../../meal/AgePortions';
-import { Combo, NutrientMap } from '../../meal/parts';
+import { Combo } from '../../meal/parts';
+import { NutriRings } from '../../meal/Nutri';
+import { mealTags } from '../../meal/insights';
+import MealReport from '../../meal/MealReport';
 
 const SIZE = 3;
 const asList = (a) => (a ? [a] : []);
@@ -16,7 +17,7 @@ const asList = (a) => (a ? [a] : []);
 //  List: three meals at a time, Veg or Non-veg, a cuisine row, "Show other 3". Tap a meal for its full details.
 //  Details: the plate (meal and add-on together), five nutrients in colour, what is on the plate, why it was suggested, add-on choice.
 // It uses the same server ranking and the same save as the planner, so what is chosen here is exactly what the planner would save.
-export default function ReplaceSheet({ open, onClose, kind, step, day, date, dietType: startDiet, targets, images, onSaved }) {
+export default function ReplaceSheet({ open, onClose, kind, step, day, date, dietType: startDiet, targets, eaten = null, images, onSaved, draft = null, onPick = null, onRemove = null }) {
   const adapter = useMemo(() => makeAdapter(kind), [kind]);
   const [diet, setDiet] = useState(startDiet || 'vegetarian');
   const [cuisine, setCuisine] = useState('All');
@@ -34,7 +35,8 @@ export default function ReplaceSheet({ open, onClose, kind, step, day, date, die
   const [addons, setAddons] = useState([]);       // add-ons chosen for that meal: [{ meal }]
   const run = useRef(0);
 
-  const current = useMemo(() => (day?.plan ? adapter.parseDay(day) : { picks: {}, addons: [] }), [adapter, day]);
+  const current = useMemo(() => draft || (day?.plan ? adapter.parseDay(day) : { picks: {}, addons: [] }), [adapter, day, draft]);
+  const listRef = useRef(null);
   const currentId = current.picks[step.id]?._id || null;
   const params = useMemo(() => {
     const others = { ...current.picks }; delete others[step.id];
@@ -60,6 +62,7 @@ export default function ReplaceSheet({ open, onClose, kind, step, day, date, die
   }, [adapter]);
   useEffect(() => { if (open) load(); else run.current += 1; }, [open, diet, cuisine, step.id, qd, load]);
 
+  useEffect(() => { if (at > 0 || pages.length > 1) listRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, [at, pages.length]);
   const seen = pages.flat();
   const shown = pages[at] || [];
   const everySeen = seen.length >= total && at === pages.length - 1;
@@ -87,6 +90,7 @@ export default function ReplaceSheet({ open, onClose, kind, step, day, date, die
   };
 
   const save = async (meal, chosen) => {
+    if (onPick) { onPick(meal, chosen); return; }
     setSaving(true); setMsg('');
     try {
       const picks = { ...current.picks, [step.id]: { _id: meal._id, name: meal.name } };
@@ -118,11 +122,23 @@ export default function ReplaceSheet({ open, onClose, kind, step, day, date, die
             <label className="hx-search"><Search size={16} aria-hidden="true" /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${step.label.toLowerCase()} meals`} aria-label="Search meals" maxLength={50} /></label>
             {prevMissing && <p className="hx-hint"><Info size={15} aria-hidden="true" /> Choose {prevStep} first, so your {step.label.toLowerCase()} suggestions fit the rest of your day.</p>}
             <div className="hx-segs" role="group" aria-label="Food type">
-              {[['vegetarian', 'Veg'], ['non-vegetarian', 'Non-veg']].map(([k, t]) => <button key={k} type="button" aria-pressed={diet === k} className={diet === k ? 'on' : ''} onClick={() => setDiet(k)}>{t}</button>)}
+              {[['vegetarian', 'Veg'], ['eggetarian', 'Egg'], ['non-vegetarian', 'Non-veg']].map(([k, t]) => <button key={k} type="button" aria-pressed={diet === k} className={diet === k ? 'on' : ''} onClick={() => setDiet(k)}>{t}</button>)}
             </div>
             {cuisines.length > 1 && (
               <div className="hx-cuis" role="group" aria-label="Cuisine">
                 {cuisines.map((c) => <button key={c} type="button" aria-pressed={cuisine === c} className={cuisine === c ? 'on' : ''} onClick={() => setCuisine(c)}>{c === 'All' ? 'All cuisines' : c}</button>)}
+              </div>
+            )}
+            {currentId && !searching && (
+              <div className="hx-now">
+                <p className="hx-now-h">Your {step.label.toLowerCase()} now</p>
+                <div className="hx-now-row">
+                  {ownNow.length > 0 ? <span className="hx-now-pic"><Combo compact items={[{ name: current.picks[step.id].name, image: current.picks[step.id].imageUrl }, ...ownNow.map((a) => ({ name: a.name, image: a.imageUrl }))]} /></span> : <Photo src={current.picks[step.id].imageUrl} alt="" className="hx-pick-pic" iconSize={22} />}
+                  <span className="hx-now-txt"><strong>{current.picks[step.id].name}</strong>{ownNow.map((a) => <small key={a.mealId}>+ {a.name}</small>)}</span>
+                  {onRemove && <button type="button" className="hx-now-x" onClick={onRemove} aria-label={`Remove ${step.label.toLowerCase()}`}>Remove</button>}
+                </div>
+                {current.picks[step.id].nutritionPerServing && <NutriRings n={current.picks[step.id].nutritionPerServing} targets={targets} />}
+                <p className="hx-fine">Pick one of the suggestions below to replace it.</p>
               </div>
             )}
             {phase === 'ready' && searching && <p className="hx-fine">{lastFound} meals found for "{qd}"{total > lastFound ? ' (showing the best 10)' : ''}</p>}
@@ -132,6 +148,7 @@ export default function ReplaceSheet({ open, onClose, kind, step, day, date, die
             {phase === 'error' && <button type="button" className="hx-btn outline block" onClick={load}>Try again</button>}
             {phase === 'locked' && <p className="hx-text">Your plan has ended. Choose a plan to pick meals.</p>}
             {phase === 'ready' && shown.length === 0 && <p className="hx-empty">No meals found. Try other words, another cuisine or the other food type.</p>}
+            <div ref={listRef} className="hx-listtop" />
             {phase === 'ready' && (
               <ul className="hx-card-list">
                 {shown.map((m) => {
@@ -142,10 +159,12 @@ export default function ReplaceSheet({ open, onClose, kind, step, day, date, die
                         <Photo src={m.imageUrl} alt="" className="hx-pick-pic" iconSize={22} />
                         <span className="hx-pick-txt"><strong>{m.name}</strong><small>{[m.cuisine, m.recommendation?.fit].filter(Boolean).join(' · ')}</small>{add && <small>With add-on: {add.name}</small>}</span>
                       </button>
-                      <NutrientMap n={n} targets={targets} />
+                      <NutriRings n={n} targets={targets} />
+                      {mealTags(n).length > 0 && <ul className="dp-tags">{mealTags(n).map((t) => <li key={t.text} title={t.why}>{t.text}</li>)}</ul>}
+                      {m.recommendation?.reason && <p className="hx-why">{m.recommendation.reason}</p>}
                       <div className="hx-pick-act">
                         <button type="button" className="hx-btn outline sm" onClick={() => openDetails(m)}><Info size={15} aria-hidden="true" /> Details</button>
-                        {isCurrent ? <span className="hx-btn ghost sm" aria-label="Current meal"><Check size={15} aria-hidden="true" /> Current</span>
+                        {isCurrent && !draft ? <span className="hx-btn ghost sm" aria-label="Current meal"><Check size={15} aria-hidden="true" /> Current</span>
                           : <button type="button" className="hx-btn primary sm" disabled={saving} onClick={() => save(m, add ? [{ meal: add }] : [])} aria-label={`Choose ${m.name}`}>{saving ? 'Saving…' : 'Choose'}</button>}
                       </div>
                     </li>
@@ -156,14 +175,14 @@ export default function ReplaceSheet({ open, onClose, kind, step, day, date, die
             <p className="hx-fine">Nutrition is an estimate for your portion, shown against your daily target. Not medical advice.</p>
           </>
         )}
-        {view && <MealChoice used={usedElsewhere} meal={view} addons={addons} setAddons={setAddons} kind={kind} step={step} diet={diet} targets={targets} images={images} plate={current.picks[step.id]?._id === view._id ? current : null} msg={msg} />}
+        {view && <MealChoice eaten={eaten} used={usedElsewhere} meal={view} addons={addons} setAddons={setAddons} kind={kind} step={step} diet={diet} targets={targets} images={images} plate={current.picks[step.id]?._id === view._id ? current : null} msg={msg} />}
       </div>
     </Sheet>
   );
 }
 
 // Full details of a meal that is not chosen yet, with the add-on choice. Nothing is saved until "Choose" is pressed.
-function MealChoice({ used, meal, addons, setAddons, kind, step, diet, targets, msg }) {
+function MealChoice({ eaten, used, meal, addons, setAddons, kind, step, diet, targets, msg }) {
   const rec = meal.recommendation;
   const n = addons.reduce((s, a) => combineNutrition(s, a.meal.nutritionPerServing), meal.nutritionPerServing || {});
   const [opts, setOpts] = useState(null);
@@ -190,11 +209,6 @@ function MealChoice({ used, meal, addons, setAddons, kind, step, diet, targets, 
         {meal.madeInLast3Days && <span className="hx-chip">Made in the last 3 days</span>}
         {(meal.healthLabels || []).map((l) => <span key={l.disease} className="hx-chip">{l.verdict === 'good' ? '✓' : '✕'} {l.text}</span>)}
       </div>
-      {rec?.reason && (<><h5>Why we suggest it</h5><p className="hx-text">{rec.reason}</p></>)}
-      <h5>{addons.length ? 'Together, this plate gives' : 'This meal gives'} (estimate)</h5>
-      <NutrientMap n={n} targets={targets} />
-      {rec?.percentOfDaily && <p className="hx-text">Covers about <b>{rec.percentOfDaily.calories}%</b> of your day's energy and <b>{rec.percentOfDaily.protein}%</b> of your protein{rec.remainingAfter ? `. Left for the day after this: ${fmt(rec.remainingAfter.calories)} kcal and ${fmt(rec.remainingAfter.protein)} g protein` : ''}.</p>}
-
       {(list.length > 0 || kind === 'basic') && (
         <>
           <h5>Add-on (optional)</h5>
@@ -213,11 +227,7 @@ function MealChoice({ used, meal, addons, setAddons, kind, step, diet, targets, 
         </>
       )}
 
-      {kind === 'basic'
-        ? (<><h5>What to serve, by age</h5><AgePortions mealId={meal._id} /></>)
-        : comps.length > 0 && (<><h5>On your plate</h5><ul className="hx-plate">{comps.map((c) => <li key={c.name}><span>{c.name}</span><b>{c.quantityText ?? c.quantity} {c.unit}</b></li>)}</ul>
-          {portion && portion.percentChange !== 0 && <p className="hx-text">Adjusted for your age, goal, height and weight: <b>{portion.percentChange > 0 ? '+' : ''}{portion.percentChange}%</b> compared with {portion.referenceLabel || `a ${portion.referenceWeightKg} kg person`}.</p>}</>)}
-      {meal.dietitianNote && <p className="hx-text">Dietitian note: {meal.dietitianNote}</p>}
+      <MealReport mealId={meal._id} slot={step.id} n={n} targets={targets} eaten={eaten} kind={kind} comps={comps} portionNote={portion && portion.percentChange !== 0 ? `Adjusted for your age, goal, height and weight: ${portion.percentChange > 0 ? '+' : ''}${portion.percentChange}% compared with ${portion.referenceLabel || `a ${portion.referenceWeightKg} kg person`}.` : ''} rec={rec} hasAddon={addons.length > 0} />
       <p className="hx-fine">Estimates from the ingredients, not medical advice. Check ingredients for allergies yourself.</p>
     </>
   );

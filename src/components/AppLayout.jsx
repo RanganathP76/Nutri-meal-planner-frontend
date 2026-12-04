@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from 'react-router-dom';
-import { House, UtensilsCrossed, Sparkles, Gift, User } from 'lucide-react';
+import { House, UtensilsCrossed, Sparkles, Gift, User, Leaf } from 'lucide-react';
+import { useSite } from '../context/SiteContext';
 import './AppLayout.css';
 
 // Five places, always at the bottom: Home, Plan, the AI day planner in the middle, Referral, Account.
@@ -13,8 +14,10 @@ const TABS = [
 ];
 
 export default function AppLayout() {
+  const site = useSite();
   return (
     <div className="shell">
+      <div className="side-brand" aria-hidden="true"><span className="brand-mark"><Leaf size={18} /></span><span>{site.appName}</span></div>
       <main className="shell-main"><Outlet /></main>
       <nav className="tabbar" aria-label="Main">
         {TABS.map(({ to, label, Icon, end, centre }) => (

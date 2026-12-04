@@ -1,23 +1,28 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Info, ArrowRight, ChevronRight, Lightbulb, Wallet as WalletIcon } from 'lucide-react';
+import { Info, ArrowRight, ChevronRight, Check, Share2, TrendingDown, TrendingUp, Wallet as WalletIcon } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { todayKey } from '../utils/date';
 import { GOAL_LABEL } from '../utils/health';
 import { PLAN_NAMES } from '../utils/plans';
 import { balanceOf } from '../utils/balance';
 import { BASIC_STEPS } from '../planner/adapters';
-import { Button, Card, Chip, ErrorState, Progress, Quality, Ring, Sheet, Skeleton } from '../ui/Kit';
+import { Button, Card, Chip, ErrorState, Quality, Ring, Sheet, Skeleton, useFeedback } from '../ui/Kit';
+import { useSite } from '../context/SiteContext';
+import { dayInsights } from '../meal/insights';
 import CheckinCard from '../components/CheckinCard';
-import { CORE, NO_TOTALS, daysLeft, fmt, greeting, splitItems, useHomeData } from './home/homeData';
+import { CORE, NO_TOTALS, daysLeft, fmt, greeting, longDate, splitItems, useHomeData } from './home/homeData';
 import DateStrip from './home/DateStrip';
 import DayPlan from './home/DayPlan';
+import { EnergyCard, EngineCard, StreakCard, WaterCard, WeekChart } from './home/Extras';
+import { NutriRings } from '../meal/Nutri';
 import { PlanSheet, TrustSheet, macroView } from './home/DetailSheets';
 import './Home.css';
 
 // Home: the day at a glance (ring and bars), today's plate to swipe through, your targets and goal, and the week.
 // Everything that is a number can be tapped to see the reason behind it. Every number is an estimate, not medical advice.
 
+const NCLS = { protein: 'n-protein', carbohydrates: 'n-carb', fat: 'n-fat', fiber: 'n-fibre' };
 const BARS = [['protein', 'Protein'], ['carbohydrates', 'Carbs'], ['fat', 'Fat'], ['fiber', 'Fibre']];
 
 const SUMMARY = {
@@ -29,30 +34,41 @@ const SUMMARY = {
   high: ['A little over', 'Your plan has more than your targets. Swap a meal for a lighter one if you like.']
 };
 
-// Why each main nutrient reads the way it does, with where it comes from. Opens from the bars on the card above.
-function WhySheet({ open, onClose, eaten, targets, steps, split, diet, hasMeals }) {
+function useWhyRows({ eaten, targets, steps, split, diet }) {
   const left = steps.filter((s) => !split.mainOf(s.id)).map((s) => s.label.toLowerCase());
   const sumK = (items, k) => items.reduce((t, i) => t + (Number(i?.nutrition?.[k]) || 0), 0);
   const contrib = (k) => [
     ...steps.map((s) => ({ label: s.label, v: sumK([split.mainOf(s.id), ...split.addonsOf(s.id)].filter(Boolean), k) })),
     ...(split.extras.length ? [{ label: 'Extra snack', v: sumK(split.extras, k) }] : [])
   ];
-  const rows = [['calories', 'Energy'], ...CORE].map(([k]) => ({ k, v: macroView(k, eaten[k] || 0, targets[k], contrib(k), left, diet) }));
+  return [['calories', 'Energy'], ...CORE].map(([k]) => ({ k, v: macroView(k, eaten[k] || 0, targets[k], contrib(k), left, diet) }));
+}
+
+// One row per main nutrient: the amount, the bar, the plain word (low, on target, a bit high) and the reason for it.
+function WhyList({ rows, eaten, targets, hasMeals }) {
+  return (
+    <ul className="dx-whylist">
+      {rows.map(({ k, v }) => (
+        <li key={k}>
+          <div className="dx-row-top"><b>{v.name}</b><span><strong>{fmt(eaten[k] || 0)}</strong> / {fmt(targets[k])} {v.unit}{hasMeals ? <em className={v.tone}> {v.pct}%</em> : null}</span></div>
+          <span className="dx-bar" role="img" aria-label={`${v.name} ${v.pct}% of target`}><span className={`dx-fill ${v.tone}`} style={{ width: `${Math.min(100, v.pct)}%` }} /></span>
+          <span className={`dx-word small ${v.tone}`}>{v.word}</span>
+          <p className="dx-note">{v.why}</p>
+          {v.parts.length > 0 && <ul className="dx-from">{v.parts.map((p) => <li key={p.label}><span>{p.label}</span><b>{fmt(p.v)} {v.unit}</b></li>)}</ul>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// Why each main nutrient reads the way it does, with where it comes from. Opens from the bars on the card above.
+function WhySheet({ open, onClose, eaten, targets, steps, split, diet, hasMeals }) {
+  const rows = useWhyRows({ eaten, targets, steps, split, diet });
   return (
     <Sheet open={open} onClose={onClose} title="Why your day looks like this" footer={<Button variant="ghost" block onClick={onClose}>Close</Button>}>
       <div className="dx-sheet">
         <p className="dx-note">Each bar compares your planned meals with your daily target. Nobody needs to hit 100% exactly. Between 80% and 115% is on target.</p>
-        <ul className="dx-whylist">
-          {rows.map(({ k, v }) => (
-            <li key={k}>
-              <div className="dx-row-top"><b>{v.name}</b><span><strong>{fmt(eaten[k] || 0)}</strong> / {fmt(targets[k])} {v.unit}{hasMeals ? <em className={v.tone}> {v.pct}%</em> : null}</span></div>
-              <span className="dx-bar" role="img" aria-label={`${v.name} ${v.pct}% of target`}><span className={`dx-fill ${v.tone}`} style={{ width: `${Math.min(100, v.pct)}%` }} /></span>
-              <span className={`dx-word small ${v.tone}`}>{v.word}</span>
-              <p className="dx-note">{v.why}</p>
-              {v.parts.length > 0 && <ul className="dx-from">{v.parts.map((p) => <li key={p.label}><span>{p.label}</span><b>{fmt(p.v)} {v.unit}</b></li>)}</ul>}
-            </li>
-          ))}
-        </ul>
+        <WhyList rows={rows} eaten={eaten} targets={targets} hasMeals={hasMeals} />
         <p className="dx-fine">Estimates from standard food values, not medical advice.</p>
       </div>
     </Sheet>
@@ -61,16 +77,20 @@ function WhySheet({ open, onClose, eaten, targets, steps, split, diet, hasMeals 
 
 export default function Home() {
   const { user } = useAuth();
+  const site = useSite();
+  const { notify } = useFeedback();
   const plan = user.activePlan;
   const active = Boolean(plan?.isActive);
   const planType = active ? plan.planType : 'basic';
   const custom = planType === 'gym' || planType === 'individual';
   const base = `/${planType}`;
   const today = todayKey();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const want = params.get('date');
   const [date, setDate] = useState(want && /^\d{4}-\d{2}-\d{2}$/.test(want) && want >= today ? want : today);
   const data = useHomeData({ custom, base, today: date });
+  // A date in the link (from "Open planner", or after saving a day) is used once, then removed, so a reload opens on today
+  useEffect(() => { if (params.has('date')) setParams({}, { replace: true }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [sheet, setSheet] = useState(null); // 'why' | 'plan' | 'trust'
   const close = () => setSheet(null);
   const first = (user.fullName || 'there').split(' ')[0];
@@ -88,15 +108,20 @@ export default function Home() {
   const diet = meta.profile?.dietType || 'vegetarian';
   const missing = steps.filter((s) => !split.mainOf(s.id)).map((s) => s.label.toLowerCase());
   const isToday = date === today;
+  const whyRows = useWhyRows({ eaten, targets: targets || NO_TOTALS, steps, split, diet });
 
   const overall = balanceOf(eaten.calories, targets?.calories);
   const [title, line] = SUMMARY[overall.tone];
   const energy = targets ? macroView('calories', eaten.calories, targets.calories, [], [], diet) : null;
-  const hint = useMemo(() => {
-    if (!targets || !hasMeals) return null;
-    const rows = CORE.map(([k, label]) => ({ k, label, b: balanceOf(eaten[k], targets[k]) }));
-    return rows.sort((a, b) => a.b.percent - b.b.percent)[0];
-  }, [targets, hasMeals, eaten]);
+  const sharePlan = async () => {
+    const lines = steps.filter((st) => split.mainOf(st.id)).map((st) => `${st.label}: ${[split.mainOf(st.id), ...split.addonsOf(st.id)].map((i) => i.mealName).join(' + ')}`);
+    const text = `My ${site.appName} plan, ${longDate(new Date(`${date}T00:00:00`))}\n${lines.join('\n')}`;
+    try {
+      if (navigator.share) await navigator.share({ title: `${site.appName} plan`, text });
+      else { await navigator.clipboard.writeText(text); notify('Plan copied. Paste it anywhere to share.'); }
+    } catch (e) { if (e?.name !== 'AbortError') notify('Could not share. Try again.', 'bad'); }
+  };
+  const insights = targets && hasMeals ? dayInsights(whyRows) : [];
   const list = (arr) => arr.length < 2 ? arr[0] : `${arr.slice(0, -1).join(', ')} and ${arr[arr.length - 1]}`;
 
   return (
@@ -110,6 +135,29 @@ export default function Home() {
 
       {data.status === 'error' && <ErrorState title="We could not load your day" text={data.message} onRetry={data.reload} />}
 
+      <div className="hm-body">
+        <div className="hm-col hm-main">
+      {!locked && data.status !== 'error' && (
+        <section aria-label="Meals">
+          <div className="hm-sec"><h2>{isToday ? "Today's meals" : 'Meals for this day'}</h2><span className="hm-sec-act">{hasMeals && <button type="button" className="hm-share" onClick={sharePlan}><Share2 size={14} aria-hidden="true" /> Share</button>}<Link to={`/planner?date=${date}`}>Open planner</Link></span></div>
+          <DayPlan data={data} date={date} today={today} planType={planType} onChanged={data.reload} />
+        </section>
+      )}
+      {locked && <DayPlan data={data} date={date} today={today} planType={planType} onChanged={data.reload} />}
+
+      {!locked && !needsSetup && data.status === 'ready' && (
+        <section aria-label="More about your day" className="hm-more">
+          <div className="hm-sec"><h2>More about your day</h2></div>
+          <WeekChart plans={data.plans} today={today} target={targets?.calories} date={date} onPick={setDate} />
+          {hasMeals && <EnergyCard eaten={eaten} />}
+          <StreakCard saved={data.saved} today={today} />
+          <WaterCard date={date} />
+          <EngineCard onMore={() => setSheet('trust')} />
+        </section>
+      )}
+
+        </div>
+        <div className="hm-col hm-side">
       {locked ? (
         <Card hero className="hm-hero">
           <Chip tone="accent">Free to browse</Chip>
@@ -140,43 +188,42 @@ export default function Home() {
                 <p className="hm-missing" role="status"><Info size={15} aria-hidden="true" /><span>These numbers cover only the meals you planned. <b>{list(missing).replace(/^./, (c) => c.toUpperCase())}</b> {missing.length > 1 ? 'are' : 'is'} not planned yet, so the day looks lower than it will be.</span></p>
               )}
               {targets && (
-                <div className="hm-bars">
+                <ul className="hm-macros" aria-label="Main nutrients against your targets">
                   {BARS.map(([k, label]) => {
                     const b = balanceOf(eaten[k], targets[k]);
                     return (
-                      <button type="button" key={k} onClick={() => setSheet('why')} className={`hm-bar ${b.tone === 'low' || b.tone === 'fair' ? 'low' : b.tone === 'high' ? 'high' : ''}`} aria-label={`${label}: ${b.percent}% of target. Tap for the reason`}>
-                        <header><span>{label}</span><Quality b={b} /></header>
-                        <Progress value={Math.min(100, b.percent)} />
-                      </button>
+                      <li key={k} className={NCLS[k]}>
+                        <button type="button" onClick={() => setSheet('why')} aria-label={`${label}: ${fmt(eaten[k] || 0)} of ${fmt(targets[k])} g, ${b.label}. Tap for the reason`}>
+                          <span className="m-top"><b>{label}</b><span className="m-g">{fmt(eaten[k] || 0)} <small>/ {fmt(targets[k])} g</small></span></span>
+                          <span className="m-bar" aria-hidden="true"><i style={{ width: `${Math.min(100, b.percent)}%` }} /></span>
+                          <span className={`m-word tone-${b.tone}`}>{b.label}{b.percent > 0 ? ` · ${b.percent}%` : ''}</span>
+                        </button>
+                      </li>
                     );
                   })}
-                </div>
+                </ul>
               )}
               {energy && hasMeals && <p className="hm-why">{energy.why}</p>}
-              <p className="hm-small">{needsSetup ? '' : 'Tap a bar to see the reason.'} <button type="button" className="hm-link" onClick={() => setSheet('why')}>Why these numbers?</button></p>
+              <p className="hm-trust"><Check size={13} aria-hidden="true" /> Estimates from Indian food composition tables. Not medical advice.</p>
+              <p className="hm-small">{needsSetup ? '' : 'Tap a nutrient to see the reason.'} <button type="button" className="hm-link" onClick={() => setSheet('why')}>Why these numbers?</button></p>
             </>
           )}
         </Card>
       )}
-
-      {!locked && data.status !== 'error' && (
-        <section aria-label="Meals">
-          <div className="hm-sec"><h2>{isToday ? "Today's meals" : 'Meals for this day'}</h2><Link to={`/planner?date=${date}`}>Open planner</Link></div>
-          <DayPlan data={data} date={date} today={today} planType={planType} onChanged={data.reload} />
-        </section>
-      )}
-      {locked && <DayPlan data={data} date={date} today={today} planType={planType} onChanged={data.reload} />}
 
       {!locked && !needsSetup && data.status === 'ready' && (
         <section aria-label="Your goal">
           <div className="hm-sec"><h2>Your targets</h2>{custom && <Link to={`${base}/setup`}>Edit</Link>}</div>
           <Card className="hm-goal">
             {targets && (
-              <ul className="hm-targets">
-                {[['calories', 'Energy', 'kcal'], ['protein', 'Protein', 'g'], ['carbohydrates', 'Carbs', 'g'], ['fat', 'Fat', 'g'], ['fiber', 'Fibre', 'g']].map(([k, label, u]) => (
-                  <li key={k}><span>{label}</span><b>{fmt(targets[k])}</b><small>{u}</small><i>{hasMeals ? `planned ${fmt(eaten[k] || 0)}` : 'a day'}</i></li>
-                ))}
-              </ul>
+              <>
+                <NutriRings n={eaten} targets={targets} size="lg" label="of the day's target" />
+                <ul className="hm-targets">
+                  {[['calories', 'Energy', 'kcal', 'n-energy'], ['protein', 'Protein', 'g', 'n-protein'], ['carbohydrates', 'Carbs', 'g', 'n-carb'], ['fat', 'Fat', 'g', 'n-fat'], ['fiber', 'Fibre', 'g', 'n-fibre']].map(([k, label, u, cls]) => (
+                    <li key={k} className={cls}><span>{label}</span><b>{fmt(targets[k])}</b><small>{u}</small><i>{hasMeals ? `planned ${fmt(eaten[k] || 0)}` : 'a day'}</i></li>
+                  ))}
+                </ul>
+              </>
             )}
             {custom && meta.profile ? (
               <>
@@ -199,18 +246,32 @@ export default function Home() {
         </section>
       )}
 
+      {!locked && !needsSetup && data.status === 'ready' && targets && hasMeals && (
+        <section aria-label="Why your numbers look like this" className="hm-whycard">
+          <div className="hm-sec"><h2>Why your numbers look like this</h2></div>
+          <Card><WhyList rows={whyRows} eaten={eaten} targets={targets} hasMeals={hasMeals} /></Card>
+        </section>
+      )}
       {!locked && !needsSetup && data.status === 'ready' && (
-        <Card cream className="hm-insight">
-          <span className="ico"><Lightbulb size={18} aria-hidden="true" /></span>
-          <p>
-            {hint && hint.b.tone !== 'great' && hint.b.tone !== 'good'
-              ? <><b>{hint.label}</b> is the one to watch ({hint.b.label.toLowerCase()}, {hint.b.percent}%){missing.length ? ` — partly because ${list(missing)} ${missing.length > 1 ? 'are' : 'is'} not planned` : ''}. {hint.b.tone === 'high' ? 'Choose a lighter option for your next meal.' : `Pick the next meal with more ${hint.label.toLowerCase()}.`} <button type="button" className="hm-link" onClick={() => setSheet('why')}>See why</button></>
-              : hasMeals
-                ? 'Your picks cover the main nutrients well. Add a small add-on if you want to round the day off.'
-                : 'Tip: start with lunch. It is the biggest meal, so it sets up the rest of your day.'}
-          </p>
+        <Card className="hm-insight">
+          <h3>{hasMeals ? 'What to adjust, and why' : 'Where to start'}</h3>
+          {!hasMeals && <p className="hm-ins-ok">Start with lunch. It is the biggest meal, so it sets up the rest of your day.</p>}
+          {hasMeals && insights.length === 0 && <p className="hm-ins-ok"><Check size={16} aria-hidden="true" /> Your picks cover the main nutrients well. Add a small add-on if you want to round the day off.</p>}
+          {insights.length > 0 && (
+            <ul className="hm-ins">
+              {insights.map((i) => (
+                <li key={i.k} className={i.tone}>
+                  <span className="ico">{i.tone === 'red' ? <TrendingDown size={16} aria-hidden="true" /> : <TrendingUp size={16} aria-hidden="true" />}</span>
+                  <span><b>{i.title}</b><small>{i.text}</small></span>
+                </li>
+              ))}
+            </ul>
+          )}
         </Card>
       )}
+
+        </div>
+      </div>
 
       {active ? (
         <Card as="button" type="button" onClick={() => setSheet('plan')} className="hm-planchip">

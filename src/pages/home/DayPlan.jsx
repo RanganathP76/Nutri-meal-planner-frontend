@@ -1,23 +1,38 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Info, Lock, Plus, RefreshCw, Sparkles } from 'lucide-react';
-import { BASIC_STEPS, stepIcon } from '../../planner/adapters';
-import { Button, Card, ErrorState, Photo, Skeleton } from '../../ui/Kit';
+import { Check, Eye, Info, Lock, Plus, RefreshCw, Sparkles, Users, X } from 'lucide-react';
+import api, { errorMessage } from '../../api/client';
+import { BASIC_STEPS, makeAdapter, stepIcon } from '../../planner/adapters';
+import { Button, Card, ErrorState, Photo, Skeleton, useFeedback } from '../../ui/Kit';
 import MealBrowse from '../../components/MealBrowse';
 import { Combo } from '../../meal/parts';
+import { NutriRings } from '../../meal/Nutri';
+import { mealTags } from '../../meal/insights';
+import AgeSheet from '../../meal/AgeSheet';
 import { kcal, splitItems } from './homeData';
 import ReplaceSheet from './ReplaceSheet';
 import AddonSheet from './AddonSheet';
-import { MealDetails } from './DetailSheets';
+import PlanDetailsSheet from './PlanDetailsSheet';
 import './day.css';
 
+const portionLine = (it) => {
+  if (it.portionText) return it.portionText;
+  const c = (it.components || []).filter((x) => x.name && x.quantity != null);
+  return c.map((x) => `${x.quantityText ?? x.quantity} ${x.unit} ${x.name}`).join(', ');
+};
+const SLOT_CLS = { breakfast: 's-morning', lunch: 's-noon', dinner: 's-night', pre_workout: 's-pre', post_workout: 's-post' };
+const sum5 = (items) => Object.fromEntries(['calories', 'protein', 'carbohydrates', 'fat', 'fiber'].map((k) => [k, items.reduce((t, i) => t + (Number(i?.nutrition?.[k]) || 0), 0)]));
+
 // The meals of one day as a timeline: Breakfast, Lunch, Dinner (and the extra steps of Gym and Individual plans).
-// An empty step has a plus. A planned step shows the full meal name with its add-on, and Replace and Details buttons.
-// Used by Home (for the day picked in the strip) and by the Plan page.
+// An empty step has a plus. A planned step shows the full meal name with its add-on, the portion, five nutrient rings,
+// and Replace, Details and Remove. A day that has passed is dimmed and can only be looked at.
 export default function DayPlan({ data, date, today, planType, onChanged }) {
   const custom = planType === 'gym' || planType === 'individual';
-  const [sheet, setSheet] = useState(null); // { type: 'pick' | 'details' | 'addon', id }
+  const { confirm } = useFeedback();
+  const adapter = useMemo(() => makeAdapter(planType), [planType]);
+  const [sheet, setSheet] = useState(null); // { type: 'pick' | 'details' | 'addon' | 'age', id }
   const [done, setDone] = useState('');
+  const [err, setErr] = useState('');
   const day = data.day;
   const meta = data.meta || {};
   const steps = custom ? meta.steps || [] : BASIC_STEPS;
@@ -26,9 +41,22 @@ export default function DayPlan({ data, date, today, planType, onChanged }) {
   const targets = meta.targets || null;
   const diet = meta.profile?.dietType || 'vegetarian';
   const eaten = day?.plan?.totals || {};
+  const readOnly = Boolean(today) && date < today;
   const close = () => setSheet(null);
   const step = sheet ? steps.find((s) => s.id === sheet.id) : null;
   const refresh = (text) => { setSheet(null); setDone(text || ''); onChanged(); };
+
+  const remove = async (s) => {
+    const it = split.mainOf(s.id);
+    if (!(await confirm({ title: `Remove ${s.label.toLowerCase()}?`, text: `${it.mealName} will be taken out of this day. You can add another meal after that.`, okLabel: 'Remove', danger: true }))) return;
+    setErr('');
+    try {
+      const cur = adapter.parseDay(day);
+      const picks = { ...cur.picks }; delete picks[s.id];
+      await api.put(adapter.dayUrl(date), adapter.saveBody(picks, cur.addons.filter((a) => a.target !== s.id)));
+      refresh(`${s.label} removed.`);
+    } catch (e) { setErr(errorMessage(e)); }
+  };
 
   if (data.status === 'loading' || data.forDate !== date) return <div className="stack"><Skeleton height={120} /><Skeleton height={120} /><Skeleton height={120} /></div>;
   if (data.status === 'error') return <ErrorState title="We could not load your day" text={data.message} onRetry={data.reload} />;
@@ -37,25 +65,33 @@ export default function DayPlan({ data, date, today, planType, onChanged }) {
     return <Card><h3>Set up your profile</h3><p className="ui-muted">A few questions so your targets and portions fit your body.</p><Link to={`/${planType}/setup`} className="ui-btn accent">Start</Link></Card>;
   }
   if (data.dayFailed) return <p className="dp-warn" role="alert">This day could not be loaded. <button type="button" onClick={data.reload}>Try again</button></p>;
+  const nothing = readOnly && split.mains.length === 0;
 
   return (
-    <section className="dp" aria-label="Meals of the day">
+    <section className={`dp${readOnly ? ' past' : ''}`} aria-label="Meals of the day">
       {done && <p className="dp-done" role="status"><Check size={15} aria-hidden="true" /> {done} <button type="button" onClick={() => setDone('')}>Dismiss</button></p>}
+      {err && <p className="dp-warn" role="alert">{err}</p>}
+      {readOnly && <p className="dp-pastnote"><Eye size={15} aria-hidden="true" /> {nothing ? 'Nothing was planned on this day.' : 'This day has passed. You can look at your meals and open their details, but not change them.'}</p>}
       <ol className="dp-list">
         {steps.map((s, i) => {
           const it = split.mainOf(s.id);
           const adds = it ? split.addonsOf(s.id) : [];
           const Icon = stepIcon(s.id);
           const prev = steps[i - 1];
-          const needPrev = !it && prev && !split.mainOf(prev.id);
-          const total = it ? kcal([it, ...adds]) : 0;
+          const needPrev = !it && !readOnly && prev && !split.mainOf(prev.id);
+          const plate = it ? [it, ...adds] : [];
+          const total = it ? kcal(plate) : 0;
+          const portions = it && planType !== 'basic' ? plate.map(portionLine).filter(Boolean) : [];
+          if (readOnly && !it) return null;
           return (
-            <li key={s.id} className={`dp-slot${it ? ' full' : ''}`}>
+            <li key={s.id} className={`dp-slot ${SLOT_CLS[s.id] || 's-extra'}${it ? ' full' : ''}`}>
               <span className="dp-dot" aria-hidden="true">{it ? <Check size={11} /> : null}</span>
               <div className="dp-box">
                 <header>
-                  <span><b>{s.label}</b><small>{it ? `${total} kcal` : 'Not planned'}</small></span>
-                  {!it && <button type="button" className="dp-plus" onClick={() => setSheet({ type: 'pick', id: s.id })} aria-label={`Add ${s.label.toLowerCase()}`}><Plus size={18} aria-hidden="true" /></button>}
+                  <span className="dp-badge" aria-hidden="true"><Icon size={17} /></span>
+                  <span className="dp-title"><b>{s.label}</b><small>{it ? `${total} kcal${adds.length ? ' with add-on' : ''}` : 'Not planned'}</small></span>
+                  {!it && !readOnly && <button type="button" className="dp-plus" onClick={() => setSheet({ type: 'pick', id: s.id })} aria-label={`Add ${s.label.toLowerCase()}`}><Plus size={18} aria-hidden="true" /></button>}
+                  {it && !readOnly && <button type="button" className="dp-x" onClick={() => remove(s)} aria-label={`Remove ${s.label.toLowerCase()}`}><X size={16} aria-hidden="true" /></button>}
                 </header>
                 {!it ? (
                   <>
@@ -66,15 +102,19 @@ export default function DayPlan({ data, date, today, planType, onChanged }) {
                   <>
                     <button type="button" className="dp-meal" onClick={() => setSheet({ type: 'details', id: s.id })} aria-label={`${s.label}: ${it.mealName}${adds.length ? ` with ${adds.map((p) => p.mealName).join(' and ')}` : ''}. Tap for details`}>
                       {adds.length > 0
-                        ? <span className="dp-pic"><Combo compact items={[it, ...adds].map((p) => ({ name: p.mealName, image: images[p.mealId] || null }))} /></span>
+                        ? <span className="dp-pic wide"><Combo compact items={plate.map((p) => ({ name: p.mealName, image: images[p.mealId] || null }))} /></span>
                         : <Photo src={images[it.mealId] || null} alt="" className="dp-pic" iconSize={24} />}
-                      <span className="dp-name"><strong>{it.mealName}</strong>{adds.map((p) => <em key={p.mealId}>+ {p.mealName}</em>)}</span>
+                      <span className="dp-name"><strong>{it.mealName}</strong>{adds.map((p) => <em key={p.mealId}>+ {p.mealName}</em>)}{targets?.calories > 0 && <span className="dp-share">{Math.round((total / targets.calories) * 100)}% of your day's energy</span>}</span>
                     </button>
-                    <div className="dp-act">
-                      <button type="button" onClick={() => setSheet({ type: 'pick', id: s.id })}><RefreshCw size={15} aria-hidden="true" /> Replace</button>
+                    {portions.length > 0 && <ul className="dp-portion" aria-label="Portion">{portions.map((t, k) => <li key={k}>{t}</li>)}</ul>}
+                    {planType === 'basic' && <button type="button" className="dp-age" onClick={() => setSheet({ type: 'age', id: s.id })}><Users size={14} aria-hidden="true" /> Portions by age</button>}
+                    <NutriRings n={sum5(plate)} targets={targets} />
+                    {mealTags(sum5(plate)).length > 0 && <ul className="dp-tags" aria-label="What stands out">{mealTags(sum5(plate)).map((t) => <li key={t.text} title={t.why}>{t.text}</li>)}</ul>}
+                    <div className={`dp-act${readOnly ? ' one' : ''}`}>
+                      {!readOnly && <button type="button" onClick={() => setSheet({ type: 'pick', id: s.id })}><RefreshCw size={15} aria-hidden="true" /> Replace</button>}
                       <button type="button" onClick={() => setSheet({ type: 'details', id: s.id })}><Info size={15} aria-hidden="true" /> Details</button>
                     </div>
-                    {adds.length === 0 && <button type="button" className="dp-addon" onClick={() => setSheet({ type: 'addon', id: s.id })}><Sparkles size={14} aria-hidden="true" /> You can add a small add-on</button>}
+                    {!readOnly && adds.length === 0 && <button type="button" className="dp-addon" onClick={() => setSheet({ type: 'addon', id: s.id })}><Sparkles size={14} aria-hidden="true" /> You can add a small add-on</button>}
                   </>
                 )}
               </div>
@@ -84,12 +124,14 @@ export default function DayPlan({ data, date, today, planType, onChanged }) {
       </ol>
       {split.extras.length > 0 && <p className="dp-extra">Extra: {split.extras.map((x) => x.mealName).join(', ')}</p>}
 
-      {step && sheet.type === 'pick' && <ReplaceSheet open onClose={close} kind={planType} step={step} day={day} date={date} dietType={diet} targets={targets} images={images} onSaved={(st, meal, n) => refresh(`${st.label} is now ${meal.name}${n ? ' with an add-on' : ''}.`)} />}
+      {step && sheet.type === 'pick' && <ReplaceSheet open onClose={close} kind={planType} step={step} day={day} date={date} dietType={diet} targets={targets} eaten={eaten} images={images} onRemove={() => { close(); remove(step); }} onSaved={(st, meal, n) => refresh(`${st.label} is now ${meal.name}${n ? ' with an add-on' : ''}.`)} />}
       {step && sheet.type === 'addon' && <AddonSheet open onClose={close} kind={planType} step={step} day={day} date={date} dietType={diet} onSaved={(m) => refresh(m ? `${m.name} added to ${step.label.toLowerCase()}.` : 'Add-on removed.')} />}
+      {step && sheet.type === 'age' && split.mainOf(step.id) && <AgeSheet open onClose={close} items={[split.mainOf(step.id), ...split.addonsOf(step.id)].map((p) => ({ mealId: p.mealId, name: p.mealName }))} />}
       {step && sheet.type === 'details' && split.mainOf(step.id) && (
-        <MealDetails open onClose={close} step={step} item={split.mainOf(step.id)} addons={split.addonsOf(step.id)} images={images} targets={targets} eaten={eaten} micro={meta.micro || null} kind={planType} onReplace={() => setSheet({ type: 'pick', id: step.id })} />
+        <PlanDetailsSheet open onClose={close} step={step} item={split.mainOf(step.id)} addons={split.addonsOf(step.id)} images={images} targets={targets} eaten={eaten} kind={planType} readOnly={readOnly}
+          onReplace={() => setSheet({ type: 'pick', id: step.id })} onRemove={() => { close(); remove(step); }} />
       )}
-      {today && date !== today && <p className="dp-fine">Planning ahead for this day. Your choices are saved as soon as you tap Done.</p>}
+      {!readOnly && today && date !== today && <p className="dp-fine">Planning ahead for this day. Your choices are saved as soon as you tap Done.</p>}
     </section>
   );
 }

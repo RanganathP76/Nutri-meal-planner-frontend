@@ -1,15 +1,21 @@
 .ai { display: grid; gap: 14px; }
-.ai-head { display: flex; align-items: center; gap: 12px; }
-.ai-head h1 { margin: 0; font-size: 24px; letter-spacing: -.03em; } .ai-head p { margin: 2px 0 0; color: var(--muted); font-size: 13.5px; }
-.ai-badge { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 16px; background: var(--grad); color: #fff; box-shadow: 0 12px 22px -12px rgba(18, 163, 127, .9); }
-.ai-opt { display: grid; gap: 12px; }
-.ai-opt-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.ai-opt-top h2 { margin: 0; font-size: 17px; } .ai-opt-top span { color: var(--primary-deep); font-weight: 700; font-size: 13px; }
+.ai-head { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 22px; background: linear-gradient(135deg, #7c5cff, #16a6f5 60%, #1cc17a); color: #fff; box-shadow: 0 18px 34px -20px rgba(80, 60, 200, .8); }
+.ai-head h1 { margin: 0; font-size: 22px; letter-spacing: -.03em; } .ai-head p { margin: 2px 0 0; color: rgba(255, 255, 255, .88); font-size: 13px; }
+.ai-badge { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 16px; background: rgba(255, 255, 255, .22); color: #fff; }
+.ai-opt { display: grid; gap: 12px; border-top: 4px solid var(--oc, #1cc17a) !important; }
+.ai-opt.o1 { --oc: #1cc17a; --os: #dcf7ea; } .ai-opt.o2 { --oc: #7c5cff; --os: #ece7ff; } .ai-opt.o3 { --oc: #ff7a3d; --os: #ffe9dd; }
+.ai-opt-top { display: flex; align-items: center; gap: 10px; }
+.ai-opt-top h2 { margin: 0; font-size: 17px; } .ai-opt-top small { color: var(--oc); font-weight: 800; font-size: 13px; }
+.ai-num { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 12px; background: var(--oc); color: #fff; font-weight: 800; }
 .ai-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.ai-items li { display: grid; grid-template-columns: 52px 1fr; gap: 12px; align-items: center; }
-.ai-pic { width: 52px; height: 52px; border-radius: 14px; overflow: hidden; }
-.ai-items span { display: grid; gap: 1px; min-width: 0; }
-.ai-items small { color: var(--muted); font-size: 12px; font-weight: 600; } .ai-items strong { font-size: 14.5px; line-height: 1.25; } .ai-items em { font-style: normal; color: var(--muted); font-size: 12.5px; }
-.ai-add label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--primary-deep); font-weight: 600; }
-.ai-add input { width: 18px; height: 18px; min-height: 0; accent-color: var(--primary); }
-.ai-totals { margin: 0; font-size: 12.5px; }
+.ai-items > li { display: grid; gap: 9px; padding: 10px; border-radius: 16px; background: var(--os); border-left: 4px solid var(--oc); }
+.ai-items > li.s-morning { --oc: #ff9a3d; --os: #fff1de; } .ai-items > li.s-noon { --oc: #1cc17a; --os: #e3f8ee; } .ai-items > li.s-night { --oc: #6b6cff; --os: #e9e9ff; }
+.ai-row { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; }
+.ai-pic { width: 62px; height: 62px; border-radius: 15px; overflow: hidden; display: block; } .ai-pic.wide { width: auto; max-width: 140px; height: auto; }
+.ai-txt { display: grid; gap: 2px; min-width: 0; } .ai-txt small { display: flex; align-items: center; gap: 4px; color: var(--oc); font-weight: 800; font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; }
+.ai-txt strong { font-size: 14.5px; line-height: 1.25; } .ai-txt em { font-style: normal; font-size: 12.5px; font-weight: 700; color: #0b6b58; } .ai-txt em button { margin-left: 4px; border: 0; background: rgba(0, 0, 0, .08); border-radius: 50%; width: 18px; height: 18px; display: inline-grid; place-items: center; padding: 0; }
+.ai-portion { font-size: 12px; color: #6b4a00; background: #fff3cf; border-radius: 8px; padding: 2px 8px; width: fit-content; }
+.ai-act { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ai-act button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1.5px solid rgba(0, 0, 0, .08); border-radius: 12px; background: #fff; color: var(--oc); font-weight: 800; font-size: 13px; }
+.ai-day { display: grid; gap: 10px; padding: 12px; border-radius: 18px; background: #fff; } .ai-day-h { margin: 0; font-weight: 800; font-size: 13px; }
+.ai-totals { margin: 0; font-size: 12px; }

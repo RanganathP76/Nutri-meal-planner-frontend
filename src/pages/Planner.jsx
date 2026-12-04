@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Info, ShieldAlert, Sparkles } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -18,13 +18,15 @@ import './Planner.css';
 export default function Planner() {
   const { user } = useAuth();
   const { notify } = useFeedback();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const plan = user.activePlan;
   const planType = plan?.isActive ? plan.planType : 'basic';
   const custom = planType === 'gym' || planType === 'individual';
   const today = todayKey();
   const want = params.get('date');
-  const [date, setDate] = useState(want && want >= today && want <= addDays(today, 5) ? want : today);
+  const [date, setDate] = useState(want && want >= today && want <= addDays(today, 6) ? want : today);
+  // A date or step in the link is used once, then removed, so a reload opens on today
+  useEffect(() => { if (params.has('date')) setParams((p) => { const n = new URLSearchParams(p); n.delete('date'); return n; }, { replace: true }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [allergy, setAllergy] = useState(false);
   const data = useHomeData({ custom, base: `/${planType}`, today: date });
 
@@ -45,14 +47,14 @@ export default function Planner() {
 
       <DateStrip today={today} value={date} onChange={setDate} saved={data.saved} />
 
-      {data.status === 'ready' && planned === 0 && (
+      {data.status === 'ready' && planned === 0 && date >= today && (
         <p className="pl-empty"><Info size={16} aria-hidden="true" /> No meals planned for this day. Start by adding your meals below.</p>
       )}
       {data.status === 'ready' && planned > 0 && targets && (
         <div className="pl-sum">
           <span><b>{Math.round(eaten.calories)}</b> of {Math.round(targets.calories)} kcal · {planned} of {steps.length} meals</span>
           <Progress value={Math.min(100, b.percent)} />
-          <span className="pl-sum-note">{b.percent > 0 && <Quality b={b} />}{missing.length > 0 && ` ${missing.join(', ')} not planned yet`}</span>
+          <span className="pl-sum-note">{b.percent > 0 && <Quality b={b} />}{missing.length > 0 && ` ${missing.join(', ')} ${date < today ? 'was not planned' : 'not planned yet'}`}</span>
         </div>
       )}
 

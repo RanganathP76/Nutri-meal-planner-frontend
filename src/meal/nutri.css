@@ -1,0 +1,28 @@
+/* One colour per nutrient, used everywhere. Defined on :root because sheets are drawn in a portal. */
+.n-energy { --nc: var(--n-energy); --ns: var(--n-energy-soft); } .n-protein { --nc: var(--n-protein); --ns: var(--n-protein-soft); }
+.n-carb { --nc: var(--n-carb); --ns: var(--n-carb-soft); } .n-fat { --nc: var(--n-fat); --ns: var(--n-fat-soft); } .n-fibre { --nc: var(--n-fibre); --ns: var(--n-fibre-soft); }
+
+.nr { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.nr li { display: grid; justify-items: center; gap: 3px; min-width: 0; }
+.nr small { font-size: 10.5px; font-weight: 700; color: #5d6a64; line-height: 1; }
+.nr em { font-style: normal; font-size: 10.5px; font-weight: 800; color: #2d3a34; }
+.nr-ring { position: relative; display: inline-grid; place-items: center; flex: none; }
+.nr-ring svg { position: absolute; inset: 0; }
+.nr-track { stroke: var(--ns, #eef2ef); }
+.nr-val { stroke: var(--nc); }
+.nr-ring.flat .nr-val { stroke: var(--nc); }
+.nr-in { position: relative; font-size: 10.5px; line-height: 1; color: #1d2b25; }
+.nr-in b { font-weight: 800; }
+.nr-lg .nr-in { font-size: 14px; }
+.nr-lg small { font-size: 12px; }
+.nr-sm li { padding: 6px 0 5px; border-radius: 12px; background: linear-gradient(180deg, #fff, rgba(255,255,255,.55)); }
+.nr-sm .nr-in { font-size: 10px; }
+.nr-lg li { padding: 10px 0 8px; border-radius: 16px; background: var(--ns); }
+
+.md { display: flex; align-items: center; gap: 16px; }
+.md ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; font-weight: 600; }
+.md li { display: flex; align-items: center; gap: 8px; } .md li b { margin-left: auto; padding-left: 12px; }
+.md li i { width: 10px; height: 10px; border-radius: 50%; background: var(--nc); }
+.md-arc { stroke: var(--nc); }
+.md-big { font-size: 20px; font-weight: 800; fill: #1d2b25; } .md-small { font-size: 10px; font-weight: 700; fill: #6a766f; }
+.nr-empty { margin: 0; font-size: 13px; color: var(--muted); }

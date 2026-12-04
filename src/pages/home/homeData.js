@@ -29,6 +29,7 @@ export function useHomeData({ custom, base, today }) {
         dayFailed: d.status === 'rejected',
         day: d.status === 'fulfilled' ? d.value.data : null,
         meta,                                   // custom plans: the whole profile response. Basic: { targets }
+        plans: c.status === 'fulfilled' ? c.value.data.plans.filter((p) => p.items?.length) : [],
         saved: c.status === 'fulfilled' ? new Set(c.value.data.plans.filter((p) => p.items?.length).map((p) => p.dateKey)) : new Set()
       });
     });
