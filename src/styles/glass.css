@@ -152,13 +152,6 @@ input, select, textarea { background: rgba(255, 255, 255, .85); border-color: rg
 .dp-pbox .dp-portion li { display: flex; align-items: baseline; gap: 10px; padding: 0; border-radius: 0; background: none; font-size: 13.5px; color: var(--ink); }
 .dp-pbox .dp-portion li b { flex: none; min-width: 64px; font-weight: 800; color: var(--primary-deep, #0f6b52); }
 .dp-pbox .dp-portion li span { min-width: 0; }
-.np { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
-.np li { display: grid; justify-items: center; gap: 2px; padding: 8px 2px 7px; border-radius: 13px; background: var(--ns); min-width: 0; }
-.np b { font-size: 15px; font-weight: 800; color: var(--nc); line-height: 1.1; white-space: nowrap; } .np b small { font-size: 10px; font-weight: 700; }
-.np span { font-size: 10.5px; font-weight: 700; color: var(--ink); opacity: .75; }
-.np i { width: 78%; height: 4px; border-radius: 9px; background: rgba(255, 255, 255, .7); overflow: hidden; margin-top: 2px; }
-.np i u { display: block; height: 100%; border-radius: 9px; background: var(--nc); }
-.np em { font-style: normal; font-size: 10.5px; font-weight: 800; color: var(--nc); min-height: 12px; }
 
 /* ---- Your targets: the goal first ---- */
 .hm-goal .gl { display: grid; gap: 10px; padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid rgba(15, 80, 60, .1); }
@@ -176,3 +169,34 @@ input, select, textarea { background: rgba(255, 255, 255, .85); border-color: rg
 .pd-photo { width: 84px; height: auto; aspect-ratio: 1 / 1; border-radius: 16px; overflow: hidden; }
 .pd-txt { min-width: 0; display: grid; gap: 6px; } .pd-txt .pd-name { margin: 0; font-size: 17px; line-height: 1.25; }
 .hx-sheet-act.two > .hx-btn { min-width: 0; }
+
+/* Five nutrients as one line: a thin colour bar above, name and amount in one row below */
+.nl { display: grid; gap: 7px; }
+.nl-bar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.nl-bar i { height: 6px; border-radius: 9px; background: var(--ns); overflow: hidden; }
+.nl-bar u { display: block; height: 100%; border-radius: 9px; background: var(--nc); }
+.nl-row { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.nl-row li { display: flex; flex-direction: column; align-items: center; gap: 1px; line-height: 1.2; min-width: 0; white-space: nowrap; }
+.nl-row span { font-size: 10.5px; font-weight: 700; color: var(--muted); }
+.nl-row b { font-size: 12px; font-weight: 800; color: var(--nc); } .nl-row b small { font-size: 10px; font-weight: 700; margin-left: 1px; }
+
+/* Add a small extra: a dashed card with a plus, a title and one line of what it is */
+.dp-addon { box-sizing: border-box; min-width: 0; max-width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; padding: 9px 12px; min-height: 52px; border-radius: 16px; border: 1.5px dashed rgba(120, 160, 0, .55); background: linear-gradient(135deg, rgba(214, 240, 120, .28), rgba(255, 255, 255, .6)); color: #3d5a00; }
+.dp-addon .da-plus { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: #7aa300; color: #fff; box-shadow: 0 6px 12px -6px #7aa300; }
+.dp-addon .da-txt { flex: 1 1 0; min-width: 0; display: grid; gap: 1px; }
+.dp-addon .da-txt small { white-space: normal; overflow-wrap: anywhere; }
+.dp-addon svg:last-child { flex: none; }
+.dp-addon .da-txt b { font-size: 13.5px; font-weight: 800; } .dp-addon .da-txt small { font-size: 11.5px; font-weight: 500; opacity: .8; }
+.ao-head { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px; background: var(--primary-soft); }
+.ao-head .hx-combo-pic { width: 56px; height: 56px; flex: none; border-radius: 14px; }
+.ao-head b { display: block; font-size: 14.5px; } .ao-head small { color: var(--muted); font-size: 12px; }
+.ao-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ao-card { position: relative; display: grid; gap: 4px; text-align: left; padding: 8px 8px 10px; border-radius: 18px; background: #fff; border: 1.5px solid rgba(15, 80, 60, .12); box-shadow: 0 10px 22px -16px rgba(10, 60, 45, .5); }
+.ao-card.on { border-color: var(--primary); background: var(--primary-soft); }
+.ao-card .hx-combo-pic { width: 100%; aspect-ratio: 1 / 1; border-radius: 13px; }
+.ao-card strong { font-size: 13px; line-height: 1.25; } .ao-card small { font-size: 11.5px; color: var(--muted); }
+.ao-card .ao-do { margin-top: 2px; display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 800; color: var(--primary-deep, #0f6b52); }
+.ao-empty { display: grid; justify-items: center; gap: 8px; text-align: center; padding: 26px 18px; border-radius: 20px; background: linear-gradient(160deg, rgba(18, 163, 127, .1), rgba(214, 240, 120, .2)); }
+.ao-empty .ao-ic { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: var(--primary); box-shadow: 0 10px 22px -12px rgba(18, 163, 127, .8); }
+.ao-empty h3 { margin: 0; font-size: 16px; } .ao-empty p { margin: 0; font-size: 13px; color: var(--muted); max-width: 30ch; }
+.ao-empty .ui-btn { margin-top: 4px; }

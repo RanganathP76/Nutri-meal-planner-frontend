@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check } from 'lucide-react';
+import { Check, Plus, Sparkles } from 'lucide-react';
 import api, { errorMessage } from '../../api/client';
-import { Sheet, Photo } from '../../ui/Kit';
+import { Button, Sheet, Photo } from '../../ui/Kit';
 import { makeAdapter } from '../../planner/adapters';
 
 // "Add a small add-on" for one planned meal. The same add-on is not offered twice in a day, unless it is already on this meal.
@@ -45,20 +45,30 @@ export default function AddonSheet({ open, onClose, kind, step, day, date, dietT
   const have = new Set(mine.map((a) => a.mealId));
 
   return (
-    <Sheet open={open} onClose={onClose} title={`Add-on for ${step.label.toLowerCase()}`}>
+    <Sheet open={open} onClose={onClose} title={`Small extra for ${step.label.toLowerCase()}`}>
       <div className="hx-sheet">
-        <p className="hx-text">A small extra that goes with your meal. Tap one to add it. The combined nutrition is worked out for you.</p>
+        <div className="ao-head">
+          <Sparkles size={22} aria-hidden="true" />
+          <div><b>A small extra for your {step.label.toLowerCase()}</b><small>Tap one to add it. We work out the combined nutrition for you.</small></div>
+        </div>
         {msg && <p className="hx-warn" role="alert">{msg}</p>}
         {list === null && <div className="hx-skel" aria-busy="true"><i /><i /></div>}
-        {list && shown.length === 0 && <p className="hx-empty">No add-on is available for this meal right now.</p>}
+        {list && shown.length === 0 && (
+          <div className="ao-empty">
+            <span className="ao-ic" aria-hidden="true"><Sparkles size={26} /></span>
+            <h3>Nothing fits this meal today</h3>
+            <p>{hidden > 0 ? 'The extras that suit this meal are already in your other meals today.' : 'This meal already looks complete for your diet. Extras show up when something pairs well with it.'}</p>
+            <Button variant="ghost" onClick={onClose}>Back to my day</Button>
+          </div>
+        )}
         {shown.length > 0 && (
-          <div className="hx-addon-opts">
+          <div className="ao-grid">
             {shown.map(({ meal, note }) => (
-              <button key={meal._id} type="button" className={`hx-addon-opt${have.has(meal._id) ? ' on' : ''}`} disabled={saving} onClick={() => save(meal, have.has(meal._id))} aria-pressed={have.has(meal._id)}>
-                <Photo src={meal.imageUrl} alt="" className="hx-combo-pic" iconSize={20} />
+              <button key={meal._id} type="button" className={`ao-card${have.has(meal._id) ? ' on' : ''}`} disabled={saving} onClick={() => save(meal, have.has(meal._id))} aria-pressed={have.has(meal._id)}>
+                <Photo src={meal.imageUrl} alt="" className="hx-combo-pic" iconSize={22} />
                 <strong>{meal.name}</strong>
                 <small>{Math.round(meal.nutritionPerServing?.calories || 0)} kcal{note && kind === 'basic' ? ` · ${note}` : ''}</small>
-                <small>{have.has(meal._id) ? <><Check size={11} aria-hidden="true" /> Added. Tap to remove</> : 'Tap to add'}</small>
+                <span className="ao-do">{have.has(meal._id) ? <><Check size={13} aria-hidden="true" /> Added. Tap to remove</> : <><Plus size={13} aria-hidden="true" /> Add to my meal</>}</span>
               </button>
             ))}
           </div>

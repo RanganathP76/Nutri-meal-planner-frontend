@@ -7,7 +7,7 @@ import { GOAL_LABEL } from '../utils/health';
 import { PLAN_NAMES } from '../utils/plans';
 import { balanceOf } from '../utils/balance';
 import { BASIC_STEPS } from '../planner/adapters';
-import { Button, Card, Chip, ErrorState, Ring, Sheet, Skeleton, useFeedback } from '../ui/Kit';
+import { Button, Card, Chip, ErrorState, Quality, Ring, Sheet, Skeleton, useFeedback } from '../ui/Kit';
 import { useSite } from '../context/SiteContext';
 import { dayInsights } from '../meal/insights';
 import CheckinCard from '../components/CheckinCard';
@@ -26,9 +26,6 @@ import './Home.css';
 
 const NCLS = { protein: 'n-protein', carbohydrates: 'n-carb', fat: 'n-fat', fiber: 'n-fibre' };
 const BARS = [['protein', 'Protein'], ['carbohydrates', 'Carbs'], ['fat', 'Fat'], ['fiber', 'Fibre']];
-
-// The first sentences of a reason, up to about 140 characters, so the card stays short. The full reason is behind Find why.
-const brief = (t) => { let out = ''; for (const part of String(t || '').split(/(?<=\.)\s+/)) { if (out && (out + ' ' + part).length > 140) break; out = out ? `${out} ${part}` : part; } return out; };
 
 const SUMMARY = {
   none: ['Nothing planned yet', 'Pick your first meal and we will show how balanced your day is.'],
@@ -117,8 +114,7 @@ export default function Home() {
 
   const overall = balanceOf(eaten.calories, targets?.calories);
   const [title, line] = SUMMARY[overall.tone];
-  // The nutrient that is furthest from its target, with its reason. It is shown only when it is clearly low or high (under 75% or over 115%).
-  const flag = hasMeals && targets ? whyRows.filter(({ k }) => k !== 'calories').filter(({ v }) => v.pct < 75 || v.pct > 115).sort((a, b) => Math.abs(b.v.pct - 100) - Math.abs(a.v.pct - 100))[0] || null : null;
+  const energy = targets ? macroView('calories', eaten.calories, targets.calories, [], [], diet) : null;
   const sharePlan = async () => {
     const lines = steps.filter((st) => split.mainOf(st.id)).map((st) => `${st.label}: ${[split.mainOf(st.id), ...split.addonsOf(st.id)].map((i) => i.mealName).join(' + ')}`);
     const text = `My ${site.appName} plan, ${longDate(new Date(`${date}T00:00:00`))}\n${lines.join('\n')}`;
@@ -197,41 +193,37 @@ export default function Home() {
             </>
           ) : (
             <>
-              <div className="hm-top">
-                <span className="hm-ring"><Ring value={Math.min(100, overall.percent)} size={84} stroke={10} label={overall.tone === 'none' ? '–' : overall.label} sub={isToday ? 'today' : 'this day'} labelSize={overall.label.length > 6 ? 13 : 17} /></span>
+              <div className="hm-main">
+                <span className="hm-ring"><Ring value={Math.min(100, overall.percent)} size={104} stroke={11} label={overall.tone === 'none' ? '–' : overall.label} sub={isToday ? 'today' : 'this day'} labelSize={overall.label.length > 6 ? 15 : 19} /></span>
                 <div className="hm-score">
                   <h2>{title}</h2>
-                  <p>{hasMeals ? line : isToday ? 'Plan your meals and we will show how balanced your day is.' : 'Plan this day and we will show how balanced it is.'}</p>
+                  <p>{line}</p>
+                  {overall.percent > 0 && <Quality b={overall} />}
                 </div>
               </div>
-              {!hasMeals ? (
-                <Link to={`/planner?date=${date}`} className="ui-btn accent block hm-plan">Plan your day <ArrowRight size={18} aria-hidden="true" /></Link>
-              ) : (
-                <>
-                  {missing.length > 0 && <p className="hm-missing" role="status"><Info size={14} aria-hidden="true" /><span>{list(missing).replace(/^./, (c) => c.toUpperCase())} not planned yet, so these numbers look lower than the full day.</span></p>}
-                  {targets && (
-                    <ul className="hm-mini" aria-label="Main nutrients against your targets">
-                      {BARS.map(([k, label]) => {
-                        const b = balanceOf(eaten[k], targets[k]);
-                        return (
-                          <li key={k} className={NCLS[k]}>
-                            <button type="button" onClick={() => setSheet('why')} aria-label={`${label}: ${fmt(eaten[k] || 0)} of ${fmt(targets[k])} g, ${b.label}. Tap for the reason`}>
-                              <span className="mi-name">{label}</span>
-                              <b>{b.percent}<small>%</small></b>
-                              <span className="mi-bar" aria-hidden="true"><i style={{ width: `${Math.min(100, b.percent)}%` }} /></span>
-                              <span className="mi-g">{fmt(eaten[k] || 0)} / {fmt(targets[k])} g</span>
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                  <div className={`hm-flag${flag ? ` tone-${flag.v.tone}` : ''}`}>
-                    <p>{flag ? <><b>{flag.v.name} is at {flag.v.pct}%.</b> {brief(flag.v.why)}</> : 'Your main nutrients are all in a good range.'}</p>
-                    <button type="button" className="hm-link" onClick={() => setSheet('why')}>Find why <ChevronRight size={14} aria-hidden="true" /></button>
-                  </div>
-                </>
+              {!hasMeals && <Link to={`/planner?date=${date}`} className="ui-btn accent block hm-plan">Plan your day <ArrowRight size={18} aria-hidden="true" /></Link>}
+              {hasMeals && missing.length > 0 && (
+                <p className="hm-missing" role="status"><Info size={15} aria-hidden="true" /><span>These numbers cover only the meals you planned. <b>{list(missing).replace(/^./, (c) => c.toUpperCase())}</b> {missing.length > 1 ? 'are' : 'is'} not planned yet, so the day looks lower than it will be.</span></p>
               )}
+              {targets && (
+                <ul className="hm-macros" aria-label="Main nutrients against your targets">
+                  {BARS.map(([k, label]) => {
+                    const b = balanceOf(eaten[k], targets[k]);
+                    return (
+                      <li key={k} className={NCLS[k]}>
+                        <button type="button" onClick={() => setSheet('why')} aria-label={`${label}: ${fmt(eaten[k] || 0)} of ${fmt(targets[k])} g, ${b.label}. Tap for the reason`}>
+                          <span className="m-top"><b>{label}</b><span className="m-g">{fmt(eaten[k] || 0)} <small>/ {fmt(targets[k])} g</small></span></span>
+                          <span className="m-bar" aria-hidden="true"><i style={{ width: `${Math.min(100, b.percent)}%` }} /></span>
+                          <span className={`m-word tone-${b.tone}`}>{b.label}{b.percent > 0 ? ` · ${b.percent}%` : ''}</span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              {energy && hasMeals && <p className="hm-why">{energy.why}</p>}
+              <p className="hm-trust"><Check size={13} aria-hidden="true" /> Estimates from Indian food composition tables. Not medical advice.</p>
+              <p className="hm-small">{needsSetup ? '' : 'Tap a nutrient to see the reason.'} <button type="button" className="hm-link" onClick={() => setSheet('why')}>Why these numbers?</button></p>
             </>
           )}
         </Card>

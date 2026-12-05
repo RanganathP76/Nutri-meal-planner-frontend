@@ -7,7 +7,6 @@ import { Button, Card, ErrorState, Photo, Skeleton, useFeedback } from '../../ui
 import MealBrowse from '../../components/MealBrowse';
 import { Combo } from '../../meal/parts';
 import { NutriRings } from '../../meal/Nutri';
-import { mealTags } from '../../meal/insights';
 import AgeSheet from '../../meal/AgeSheet';
 import { kcal, splitItems } from './homeData';
 import ReplaceSheet from './ReplaceSheet';
@@ -115,14 +114,12 @@ export default function DayPlan({ data, date, today, planType, onChanged }) {
                       </div>
                     )}
                     {planType === 'basic' && <button type="button" className="dp-age" onClick={() => setSheet({ type: 'age', id: s.id })}><Users size={14} aria-hidden="true" /> Portions by age</button>}
-                    <p className="dp-label">{adds.length ? 'Whole plate' : 'This meal'} <small>the bar shows its share of your day</small></p>
                     <NutriRings n={sum5(plate)} targets={targets} />
-                    {mealTags(sum5(plate)).length > 0 && <ul className="dp-tags" aria-label="What stands out">{mealTags(sum5(plate)).map((t) => <li key={t.text} title={t.why}>{t.text}</li>)}</ul>}
                     <div className={`dp-act${readOnly ? ' one' : ''}`}>
                       {!readOnly && <button type="button" onClick={() => setSheet({ type: 'pick', id: s.id })}><RefreshCw size={15} aria-hidden="true" /> Replace</button>}
                       <button type="button" onClick={() => setSheet({ type: 'details', id: s.id })}><Info size={15} aria-hidden="true" /> Details</button>
                     </div>
-                    {!readOnly && adds.length === 0 && <button type="button" className="dp-addon" onClick={() => setSheet({ type: 'addon', id: s.id })}><Sparkles size={14} aria-hidden="true" /> You can add a small add-on</button>}
+                    {!readOnly && adds.length === 0 && <button type="button" className="dp-addon" onClick={() => setSheet({ type: 'addon', id: s.id })}><span className="da-plus" aria-hidden="true"><Plus size={14} /></span><span className="da-txt"><b>Add a small extra</b><small>Fruit, curd or a drink to round off this meal</small></span><Sparkles size={15} aria-hidden="true" /></button>}
                   </>
                 )}
               </div>
