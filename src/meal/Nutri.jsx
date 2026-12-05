@@ -51,26 +51,28 @@ export function NutriRings({ n, targets, size = 'sm', label = 'of your day' }) {
 // The five main nutrients as ONE line. Above it, a thin bar of five coloured segments, each filled to its share of the day's
 // target. Under it, one row: a coloured dot, the name and the amount, for example "Fibre 7.6 g". The percentage is in the tooltip.
 export function NutriBar({ n, targets, label = 'of your day' }) {
+  const rows = FIVE.map(({ k, name, short, unit, cls }) => {
+    const v = Number(n?.[k]);
+    const has = Number.isFinite(v);
+    const pct = has && targets?.[k] > 0 ? Math.round((v / targets[k]) * 100) : null;
+    return { k, name, short, unit, cls, v, has, pct };
+  });
+  // One merged bar: each nutrient takes a part as wide as its share of the day's target, so a small protein amount is a small
+  // slice, and the bar always fills the full width. Without targets the five parts are equal.
+  const w = rows.map((r) => (r.pct != null ? Math.max(r.pct, 4) : 1));
   return (
     <div className="nl" role="group" aria-label="Main nutrients">
       <div className="nl-bar" aria-hidden="true">
-        {FIVE.map(({ k, cls }) => {
-          const v = Number(n?.[k]);
-          const pct = Number.isFinite(v) && targets?.[k] > 0 ? Math.round((v / targets[k]) * 100) : null;
-          return <i key={k} className={cls}><u style={{ width: `${pct == null ? 0 : Math.max(pct > 0 ? 10 : 0, Math.min(100, pct))}%` }} /></i>;
-        })}
+        {rows.map((r, i) => <i key={r.k} className={r.cls} style={{ flexGrow: w[i] }} title={`${r.name}: ${r.has ? fmt(r.v) : 'not entered'} ${r.unit}${r.pct != null ? `, ${r.pct}% ${label}` : ''}`} />)}
       </div>
       <ul className="nl-row">
-        {FIVE.map(({ k, name, short, unit, cls }) => {
-          const v = Number(n?.[k]);
-          const has = Number.isFinite(v);
-          const pct = has && targets?.[k] > 0 ? Math.round((v / targets[k]) * 100) : null;
-          return (
-            <li key={k} className={cls} title={`${name}: ${has ? fmt(v) : 'not entered'} ${unit}${pct != null ? `, ${pct}% ${label}` : ''}`}>
-              <span>{short}</span> <b>{has ? fmt(v) : 'NA'}{k === 'calories' ? '' : <small>g</small>}</b>
-            </li>
-          );
-        })}
+        {rows.map((r) => (
+          <li key={r.k} className={r.cls} title={`${r.name}: ${r.has ? fmt(r.v) : 'not entered'} ${r.unit}${r.pct != null ? `, ${r.pct}% ${label}` : ''}`}>
+            <span>{r.short}</span>
+            <b>{r.has ? fmt(r.v) : 'NA'}{r.k === 'calories' ? '' : <small>g</small>}</b>
+            {r.pct != null && <em>{r.pct}%</em>}
+          </li>
+        ))}
       </ul>
     </div>
   );

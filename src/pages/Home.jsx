@@ -27,6 +27,14 @@ import './Home.css';
 const NCLS = { protein: 'n-protein', carbohydrates: 'n-carb', fat: 'n-fat', fiber: 'n-fibre' };
 const BARS = [['protein', 'Protein'], ['carbohydrates', 'Carbs'], ['fat', 'Fat'], ['fiber', 'Fibre']];
 
+// One plain sentence for a nutrient that is clearly off its target: is it a problem, and what to do
+const flagNote = (k, pct) => {
+  if (pct < 75) return k === 'protein' ? 'A bit low so far. A dal, egg, curd or paneer would help.' : 'A bit low so far. This is only what you planned until now.';
+  if (k === 'fiber') return 'This is fine for most people. Drink enough water through the day.';
+  if (k === 'protein') return 'Slightly more is fine for most people.';
+  return 'A little above. Keep the other meals lighter on this.';
+};
+
 const SUMMARY = {
   none: ['Nothing planned yet', 'Pick your first meal and we will show how balanced your day is.'],
   low: ['A light day so far', 'There is room for more food. Add a meal or an add-on.'],
@@ -114,6 +122,8 @@ export default function Home() {
 
   const overall = balanceOf(eaten.calories, targets?.calories);
   const [title, line] = SUMMARY[overall.tone];
+  // The nutrient furthest from its target, shown as one line with See why?. Only when it is clearly low (under 75%) or high (over 115%).
+  const flag = hasMeals && targets ? whyRows.filter(({ k }) => k !== 'calories').filter(({ v }) => v.pct < 75 || v.pct > 115).sort((a, b) => Math.abs(b.v.pct - 100) - Math.abs(a.v.pct - 100))[0] || null : null;
   const energy = targets ? macroView('calories', eaten.calories, targets.calories, [], [], diet) : null;
   const sharePlan = async () => {
     const lines = steps.filter((st) => split.mainOf(st.id)).map((st) => `${st.label}: ${[split.mainOf(st.id), ...split.addonsOf(st.id)].map((i) => i.mealName).join(' + ')}`);
@@ -201,7 +211,7 @@ export default function Home() {
                   {overall.percent > 0 && <Quality b={overall} />}
                 </div>
               </div>
-              {!hasMeals && <Link to={`/planner?date=${date}`} className="ui-btn accent block hm-plan">Plan your day <ArrowRight size={18} aria-hidden="true" /></Link>}
+              {missing.length > 0 && date >= today && <Link to={`/planner?date=${date}`} className="ui-btn accent block hm-plan">{!hasMeals ? 'Plan your day' : missing.length === 1 ? `Plan your ${missing[0]}` : 'Plan your remaining meals'} <ArrowRight size={18} aria-hidden="true" /></Link>}
               {hasMeals && missing.length > 0 && (
                 <p className="hm-missing" role="status"><Info size={15} aria-hidden="true" /><span>These numbers cover only the meals you planned. <b>{list(missing).replace(/^./, (c) => c.toUpperCase())}</b> {missing.length > 1 ? 'are' : 'is'} not planned yet, so the day looks lower than it will be.</span></p>
               )}
@@ -221,6 +231,7 @@ export default function Home() {
                   })}
                 </ul>
               )}
+              {flag && <p className={`hm-flag2 tone-${flag.v.tone}`} role="status"><b>{flag.v.name} is at {flag.v.pct}% of your target.</b> {flagNote(flag.k, flag.v.pct)} <button type="button" className="hm-link" onClick={() => setSheet('why')}>See why?</button></p>}
               {energy && hasMeals && <p className="hm-why">{energy.why}</p>}
               <p className="hm-trust"><Check size={13} aria-hidden="true" /> Estimates from Indian food composition tables. Not medical advice.</p>
               <p className="hm-small">{needsSetup ? '' : 'Tap a nutrient to see the reason.'} <button type="button" className="hm-link" onClick={() => setSheet('why')}>Why these numbers?</button></p>

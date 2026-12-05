@@ -107,6 +107,7 @@ export default function DayPlan({ data, date, today, planType, onChanged }) {
                         : <Photo src={images[it.mealId] || null} alt="" className="dp-pic" iconSize={24} />}
                       <span className="dp-name"><strong>{it.mealName}</strong>{adds.map((p) => <em key={p.mealId}>+ {p.mealName}</em>)}{targets?.calories > 0 && <span className="dp-share">{Math.round((total / targets.calories) * 100)}% of your day's energy</span>}</span>
                     </button>
+                    <NutriRings n={sum5(plate)} targets={targets} />
                     {portions.length > 0 && (
                       <div className="dp-pbox">
                         <p className="dp-label">Your portion</p>
@@ -114,7 +115,6 @@ export default function DayPlan({ data, date, today, planType, onChanged }) {
                       </div>
                     )}
                     {planType === 'basic' && <button type="button" className="dp-age" onClick={() => setSheet({ type: 'age', id: s.id })}><Users size={14} aria-hidden="true" /> Portions by age</button>}
-                    <NutriRings n={sum5(plate)} targets={targets} />
                     <div className={`dp-act${readOnly ? ' one' : ''}`}>
                       {!readOnly && <button type="button" onClick={() => setSheet({ type: 'pick', id: s.id })}><RefreshCw size={15} aria-hidden="true" /> Replace</button>}
                       <button type="button" onClick={() => setSheet({ type: 'details', id: s.id })}><Info size={15} aria-hidden="true" /> Details</button>

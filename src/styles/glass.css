@@ -172,9 +172,8 @@ input, select, textarea { background: rgba(255, 255, 255, .85); border-color: rg
 
 /* Five nutrients as one line: a thin colour bar above, name and amount in one row below */
 .nl { display: grid; gap: 7px; }
-.nl-bar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
-.nl-bar i { height: 6px; border-radius: 9px; background: var(--ns); overflow: hidden; }
-.nl-bar u { display: block; height: 100%; border-radius: 9px; background: var(--nc); }
+.nl-bar { display: flex; gap: 3px; height: 10px; }
+.nl-bar i { flex-basis: 0; min-width: 6px; border-radius: 9px; background: var(--nc); }
 .nl-row { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
 .nl-row li { display: flex; flex-direction: column; align-items: center; gap: 1px; line-height: 1.2; min-width: 0; white-space: nowrap; }
 .nl-row span { font-size: 10.5px; font-weight: 700; color: var(--muted); }
@@ -200,3 +199,18 @@ input, select, textarea { background: rgba(255, 255, 255, .85); border-color: rg
 .ao-empty .ao-ic { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: var(--primary); box-shadow: 0 10px 22px -12px rgba(18, 163, 127, .8); }
 .ao-empty h3 { margin: 0; font-size: 16px; } .ao-empty p { margin: 0; font-size: 13px; color: var(--muted); max-width: 30ch; }
 .ao-empty .ui-btn { margin-top: 4px; }
+.nl-row em { font-style: normal; font-size: 10px; font-weight: 700; color: var(--nc); opacity: .85; }
+.hm-flag2 { margin: 10px 0 0; padding: 9px 12px; border-radius: 12px; font-size: 13px; color: #fff; background: rgba(255, 255, 255, .14); position: relative; z-index: 1; }
+.hm-flag2 .hm-link { color: #c5f25c; background: none; border: 0; padding: 0; cursor: pointer; font-size: inherit; }
+.hm-flag2 b { font-weight: 800; } .hm-flag2 .hm-link { font-weight: 800; text-decoration: underline; }
+.hm-plan { margin-top: 2px; }
+/* Every meal is one clearly outlined box, all in the same green, with a tinted title bar. Pre-workout, Breakfast and the rest are
+   told apart by their name and icon, not by different colours. */
+.dp-slot .dp-box { border: 2px solid rgba(18, 163, 127, .5); overflow: hidden; }
+.dp-slot:not(.full) .dp-box { border: 2px dashed rgba(18, 163, 127, .4); }
+.dp-slot .dp-box > header { background: rgba(18, 163, 127, .12); border-radius: 0; padding: 10px 12px 10px 14px; margin: 0; border-bottom: 1px solid rgba(18, 163, 127, .22); }
+.dp-slot .dp-title b { color: var(--primary-deep, #0f6b52); font-size: 12px; letter-spacing: .1em; filter: none; }
+.dp-slot .dp-badge { background: var(--primary) !important; color: #fff !important; box-shadow: none; }
+.dp-slot .dp-dot, .dp-slot.full .dp-dot { background: var(--primary); border-color: #fff; box-shadow: 0 0 0 3px rgba(255, 255, 255, .6); }
+.dp-slot:not(.full) .dp-dot { background: #fff; border-color: rgba(18, 163, 127, .5); box-shadow: none; }
+.dp-list { gap: 18px; }
