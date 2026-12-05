@@ -96,7 +96,7 @@ export default function Ai() {
       </header>
 
       <DateStrip today={today} value={date} onChange={setDate} futureOnly />
-      {kind === 'basic' && <Segmented value={diet} onChange={setDiet} label="Food type" options={[['vegetarian', 'Veg'], ['eggetarian', 'Egg'], ['non-vegetarian', 'Non-veg']]} />}
+      {kind === 'basic' && <Segmented value={diet} onChange={setDiet} label="Food type" options={[['vegetarian', 'Veg'], ['eggetarian', 'Veg + egg'], ['non-vegetarian', 'Non-veg']]} />}
       <ChoiceChips value={cuisine} onChange={setCuisine} label="Cuisine" options={cuisines.map((c) => [c, c === 'All' ? 'All cuisines' : c])} />
 
       {msg && phase !== 'locked' && <p className="error-text" role="alert">{msg}</p>}

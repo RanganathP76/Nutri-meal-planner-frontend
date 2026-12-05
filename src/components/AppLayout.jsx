@@ -1,4 +1,5 @@
-import { NavLink, Outlet } from 'react-router-dom';
+import { useEffect } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { House, UtensilsCrossed, Sparkles, Gift, User, Leaf } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
 import './AppLayout.css';
@@ -15,6 +16,9 @@ const TABS = [
 
 export default function AppLayout() {
   const site = useSite();
+  const { pathname } = useLocation();
+  // A page you open always starts at the top, not where the last page was scrolled to
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
   return (
     <div className="shell">
       <div className="side-brand" aria-hidden="true"><span className="brand-mark"><Leaf size={18} /></span><span>{site.appName}</span></div>

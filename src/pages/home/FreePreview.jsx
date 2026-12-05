@@ -9,7 +9,7 @@ import './free.css';
 // Everything else is a blurred picture of what a plan shows, with sample numbers that are clearly marked as a sample.
 // None of the numbers here belong to the customer and nothing here is read from their account.
 const SLOTS = [['breakfast', 'Breakfast'], ['lunch', 'Lunch'], ['dinner', 'Dinner']];
-const DIETS = [['vegetarian', 'Veg'], ['eggetarian', 'Egg'], ['non-vegetarian', 'Non-veg']];
+const DIETS = [['vegetarian', 'Veg'], ['eggetarian', 'Veg + egg'], ['non-vegetarian', 'Non-veg']];
 const SAMPLE = [['Protein', 'n-protein', 78], ['Carbs', 'n-carb', 64], ['Fat', 'n-fat', 52], ['Fibre', 'n-fibre', 88]];
 const GAIN = ['Calories, protein, carbs, fat and fibre for every meal', 'All 38 nutrients, each with a plain reason', 'Portions that fit you, by age and goal', 'Daily picks, replacements and add-ons', 'Saving your day and planning a week ahead'];
 

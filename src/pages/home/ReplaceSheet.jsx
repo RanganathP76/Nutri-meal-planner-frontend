@@ -17,7 +17,7 @@ const asList = (a) => (a ? [a] : []);
 //  List: three meals at a time, Veg or Non-veg, a cuisine row, "Show other 3". Tap a meal for its full details.
 //  Details: the plate (meal and add-on together), five nutrients in colour, what is on the plate, why it was suggested, add-on choice.
 // It uses the same server ranking and the same save as the planner, so what is chosen here is exactly what the planner would save.
-export default function ReplaceSheet({ open, onClose, kind, step, day, date, dietType: startDiet, targets, eaten = null, micro = null, images, onSaved, draft = null, onPick = null, onRemove = null }) {
+export default function ReplaceSheet({ open, onClose, kind, step, day, date, dietType: startDiet, targets, eaten = null, images, onSaved, draft = null, onPick = null, onRemove = null }) {
   const adapter = useMemo(() => makeAdapter(kind), [kind]);
   const [diet, setDiet] = useState(startDiet || 'vegetarian');
   const [cuisine, setCuisine] = useState('All');
@@ -108,21 +108,21 @@ export default function ReplaceSheet({ open, onClose, kind, step, day, date, die
   const unchanged = Boolean(view) && view._id === currentId && addons.length === ownNow.length && addons.every((a) => ownNow.some((c) => c.mealId === a.meal._id));
   if (view) footer = <div className="hx-sheet-act"><button type="button" className="hx-btn primary block" disabled={saving || unchanged} onClick={() => save(view, addons)}>{saving ? 'Saving…' : view._id === currentId ? 'Update this meal' : `Done: add to ${step.label.toLowerCase()}`}</button><button type="button" className="hx-btn ghost block" onClick={() => setView(null)}><ChevronLeft size={15} aria-hidden="true" /> Back to the meals</button></div>;
   else if (phase === 'ready' && shown.length > 0 && !searching) footer = (
-    <div className="hx-sheet-act">
-      <button type="button" className="hx-btn primary block" onClick={other} disabled={more || total <= SIZE}><RefreshCw size={15} aria-hidden="true" /> {more ? 'Loading…' : everySeen ? 'Start again' : `Show other ${SIZE}`}</button>
+    <div className={`hx-sheet-act${at > 0 ? ' two' : ''}`}>
       {at > 0 && <button type="button" className="hx-btn ghost block" onClick={() => setAt(at - 1)}>Previous {SIZE}</button>}
+      <button type="button" className="hx-btn primary block" onClick={other} disabled={more || total <= SIZE}><RefreshCw size={15} aria-hidden="true" /> {more ? 'Loading…' : everySeen ? 'Start again' : `Show other ${SIZE}`}</button>
     </div>
   );
 
   return (
-    <Sheet open={open} onClose={view ? () => setView(null) : onClose} title={title} footer={footer}>
+    <Sheet open={open} onClose={view ? () => setView(null) : onClose} title={title} footer={footer} scrollKey={view ? 'view' : 'list'} keepScroll={!view}>
       <div className="hx-sheet">
         {!view && (
           <>
             <label className="hx-search"><Search size={16} aria-hidden="true" /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${step.label.toLowerCase()} meals`} aria-label="Search meals" maxLength={50} /></label>
             {prevMissing && <p className="hx-hint"><Info size={15} aria-hidden="true" /> Choose {prevStep} first, so your {step.label.toLowerCase()} suggestions fit the rest of your day.</p>}
             <div className="hx-segs" role="group" aria-label="Food type">
-              {[['vegetarian', 'Veg'], ['eggetarian', 'Egg'], ['non-vegetarian', 'Non-veg']].map(([k, t]) => <button key={k} type="button" aria-pressed={diet === k} className={diet === k ? 'on' : ''} onClick={() => setDiet(k)}>{t}</button>)}
+              {[['vegetarian', 'Veg'], ['eggetarian', 'Veg + egg'], ['non-vegetarian', 'Non-veg']].map(([k, t]) => <button key={k} type="button" aria-pressed={diet === k} className={diet === k ? 'on' : ''} onClick={() => setDiet(k)}>{t}</button>)}
             </div>
             {cuisines.length > 1 && (
               <div className="hx-cuis" role="group" aria-label="Cuisine">
@@ -175,14 +175,14 @@ export default function ReplaceSheet({ open, onClose, kind, step, day, date, die
             <p className="hx-fine">Nutrition is an estimate for your portion, shown against your daily target. Not medical advice.</p>
           </>
         )}
-        {view && <MealChoice micro={micro} eaten={eaten} used={usedElsewhere} meal={view} addons={addons} setAddons={setAddons} kind={kind} step={step} diet={diet} targets={targets} images={images} plate={current.picks[step.id]?._id === view._id ? current : null} msg={msg} />}
+        {view && <MealChoice eaten={eaten} used={usedElsewhere} meal={view} addons={addons} setAddons={setAddons} kind={kind} step={step} diet={diet} targets={targets} images={images} plate={current.picks[step.id]?._id === view._id ? current : null} msg={msg} />}
       </div>
     </Sheet>
   );
 }
 
 // Full details of a meal that is not chosen yet, with the add-on choice. Nothing is saved until "Choose" is pressed.
-function MealChoice({ micro, eaten, used, meal, addons, setAddons, kind, step, diet, targets, msg }) {
+function MealChoice({ eaten, used, meal, addons, setAddons, kind, step, diet, targets, msg }) {
   const rec = meal.recommendation;
   const n = addons.reduce((s, a) => combineNutrition(s, a.meal.nutritionPerServing), meal.nutritionPerServing || {});
   const [opts, setOpts] = useState(null);
@@ -202,12 +202,19 @@ function MealChoice({ micro, eaten, used, meal, addons, setAddons, kind, step, d
   return (
     <>
       {msg && <p className="hx-warn" role="alert">{msg}</p>}
-      {addons.length > 0 ? <Combo items={[{ name: meal.name, image: meal.imageUrl }, ...addons.map((a) => ({ name: a.meal.name, image: a.meal.imageUrl }))]} /> : <Photo src={meal.imageUrl} alt={meal.name} className="hx-photo-ph" iconSize={40} />}
+      <div className="pd-head">
+        <span className="pd-pic">
+{addons.length > 0 ? <Combo compact items={[{ name: meal.name, image: meal.imageUrl }, ...addons.map((a) => ({ name: a.meal.name, image: a.meal.imageUrl }))]} /> : <Photo src={meal.imageUrl} alt={meal.name} className="pd-photo" iconSize={30} />}
+        </span>
+        <div className="pd-txt">
+          <h4 className="pd-name">{[meal.name, ...addons.map((a) => a.meal.name)].join(' + ')}</h4>
       <div className="hx-chips">
         {rec?.fit && <span className="hx-chip fit">{rec.fit}</span>}{meal.cuisine && <span className="hx-chip">{meal.cuisine}</span>}
         {meal.digestiveProfile?.digestiveLoad && <span className="hx-chip">{meal.digestiveProfile.digestiveLoad} to digest</span>}
         {meal.madeInLast3Days && <span className="hx-chip">Made in the last 3 days</span>}
         {(meal.healthLabels || []).map((l) => <span key={l.disease} className="hx-chip">{l.verdict === 'good' ? '✓' : '✕'} {l.text}</span>)}
+      </div>
+        </div>
       </div>
       {(list.length > 0 || kind === 'basic') && (
         <>
@@ -227,7 +234,7 @@ function MealChoice({ micro, eaten, used, meal, addons, setAddons, kind, step, d
         </>
       )}
 
-      <MealReport micro={micro} factor={portion && portion.percentChange ? 1 + portion.percentChange / 100 : 1} mealId={meal._id} slot={step.id} n={n} targets={targets} eaten={eaten} kind={kind} comps={comps} portionNote={portion && portion.percentChange !== 0 ? `Adjusted for your age, goal, height and weight: ${portion.percentChange > 0 ? '+' : ''}${portion.percentChange}% compared with ${portion.referenceLabel || `a ${portion.referenceWeightKg} kg person`}.` : ''} rec={rec} hasAddon={addons.length > 0} />
+      <MealReport factor={portion && portion.percentChange ? 1 + portion.percentChange / 100 : 1} mealId={meal._id} slot={step.id} n={n} targets={targets} eaten={eaten} kind={kind} comps={comps} portionNote={portion && portion.percentChange !== 0 ? `Adjusted for your age, goal, height and weight: ${portion.percentChange > 0 ? '+' : ''}${portion.percentChange}% compared with ${portion.referenceLabel || `a ${portion.referenceWeightKg} kg person`}.` : ''} rec={rec} hasAddon={addons.length > 0} />
       <p className="hx-fine">Estimates from the ingredients, not medical advice. Check ingredients for allergies yourself.</p>
     </>
   );

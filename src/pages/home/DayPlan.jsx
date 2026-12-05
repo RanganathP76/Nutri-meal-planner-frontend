@@ -15,10 +15,12 @@ import AddonSheet from './AddonSheet';
 import PlanDetailsSheet from './PlanDetailsSheet';
 import './day.css';
 
-const portionLine = (it) => {
-  if (it.portionText) return it.portionText;
+// A portion as separate lines, for example "2 pcs  Chapati" and "250 g  Palya", not one long sentence
+const UNIT = { piece: 'pcs', pieces: 'pcs', gram: 'g', grams: 'g', katori: 'katori', cup: 'cup' };
+const portionRows = (it) => {
   const c = (it.components || []).filter((x) => x.name && x.quantity != null);
-  return c.map((x) => `${x.quantityText ?? x.quantity} ${x.unit} ${x.name}`).join(', ');
+  if (c.length) return c.map((x) => ({ q: `${x.quantityText ?? x.quantity} ${UNIT[x.unit] || x.unit || ''}`.trim(), name: x.name }));
+  return it.portionText ? [{ q: '', name: it.portionText }] : [];
 };
 const SLOT_CLS = { breakfast: 's-morning', lunch: 's-noon', dinner: 's-night', pre_workout: 's-pre', post_workout: 's-post' };
 const sum5 = (items) => Object.fromEntries(['calories', 'protein', 'carbohydrates', 'fat', 'fiber'].map((k) => [k, items.reduce((t, i) => t + (Number(i?.nutrition?.[k]) || 0), 0)]));
@@ -81,7 +83,7 @@ export default function DayPlan({ data, date, today, planType, onChanged }) {
           const needPrev = !it && !readOnly && prev && !split.mainOf(prev.id);
           const plate = it ? [it, ...adds] : [];
           const total = it ? kcal(plate) : 0;
-          const portions = it && planType !== 'basic' ? plate.map(portionLine).filter(Boolean) : [];
+          const portions = it && planType !== 'basic' ? plate.flatMap(portionRows) : [];
           if (readOnly && !it) return null;
           return (
             <li key={s.id} className={`dp-slot ${SLOT_CLS[s.id] || 's-extra'}${it ? ' full' : ''}`}>
@@ -106,8 +108,14 @@ export default function DayPlan({ data, date, today, planType, onChanged }) {
                         : <Photo src={images[it.mealId] || null} alt="" className="dp-pic" iconSize={24} />}
                       <span className="dp-name"><strong>{it.mealName}</strong>{adds.map((p) => <em key={p.mealId}>+ {p.mealName}</em>)}{targets?.calories > 0 && <span className="dp-share">{Math.round((total / targets.calories) * 100)}% of your day's energy</span>}</span>
                     </button>
-                    {portions.length > 0 && <ul className="dp-portion" aria-label="Portion">{portions.map((t, k) => <li key={k}>{t}</li>)}</ul>}
+                    {portions.length > 0 && (
+                      <div className="dp-pbox">
+                        <p className="dp-label">Your portion</p>
+                        <ul className="dp-portion" aria-label="Portion">{portions.map((t, k) => <li key={k}>{t.q ? <b>{t.q}</b> : null}<span>{t.name}</span></li>)}</ul>
+                      </div>
+                    )}
                     {planType === 'basic' && <button type="button" className="dp-age" onClick={() => setSheet({ type: 'age', id: s.id })}><Users size={14} aria-hidden="true" /> Portions by age</button>}
+                    <p className="dp-label">{adds.length ? 'Whole plate' : 'This meal'} <small>the bar shows its share of your day</small></p>
                     <NutriRings n={sum5(plate)} targets={targets} />
                     {mealTags(sum5(plate)).length > 0 && <ul className="dp-tags" aria-label="What stands out">{mealTags(sum5(plate)).map((t) => <li key={t.text} title={t.why}>{t.text}</li>)}</ul>}
                     <div className={`dp-act${readOnly ? ' one' : ''}`}>
@@ -124,11 +132,11 @@ export default function DayPlan({ data, date, today, planType, onChanged }) {
       </ol>
       {split.extras.length > 0 && <p className="dp-extra">Extra: {split.extras.map((x) => x.mealName).join(', ')}</p>}
 
-      {step && sheet.type === 'pick' && <ReplaceSheet open onClose={close} micro={meta.micro || null} kind={planType} step={step} day={day} date={date} dietType={diet} targets={targets} eaten={eaten} images={images} onRemove={() => { close(); remove(step); }} onSaved={(st, meal, n) => refresh(`${st.label} is now ${meal.name}${n ? ' with an add-on' : ''}.`)} />}
+      {step && sheet.type === 'pick' && <ReplaceSheet open onClose={close} kind={planType} step={step} day={day} date={date} dietType={diet} targets={targets} eaten={eaten} images={images} onRemove={() => { close(); remove(step); }} onSaved={(st, meal, n) => refresh(`${st.label} is now ${meal.name}${n ? ' with an add-on' : ''}.`)} />}
       {step && sheet.type === 'addon' && <AddonSheet open onClose={close} kind={planType} step={step} day={day} date={date} dietType={diet} onSaved={(m) => refresh(m ? `${m.name} added to ${step.label.toLowerCase()}.` : 'Add-on removed.')} />}
       {step && sheet.type === 'age' && split.mainOf(step.id) && <AgeSheet open onClose={close} items={[split.mainOf(step.id), ...split.addonsOf(step.id)].map((p) => ({ mealId: p.mealId, name: p.mealName }))} />}
       {step && sheet.type === 'details' && split.mainOf(step.id) && (
-        <PlanDetailsSheet open onClose={close} micro={meta.micro || null} step={step} item={split.mainOf(step.id)} addons={split.addonsOf(step.id)} images={images} targets={targets} eaten={eaten} kind={planType} readOnly={readOnly}
+        <PlanDetailsSheet open onClose={close} step={step} item={split.mainOf(step.id)} addons={split.addonsOf(step.id)} images={images} targets={targets} eaten={eaten} kind={planType} readOnly={readOnly}
           onReplace={() => setSheet({ type: 'pick', id: step.id })} onRemove={() => { close(); remove(step); }} />
       )}
       {!readOnly && today && date !== today && <p className="dp-fine">Planning ahead for this day. Your choices are saved as soon as you tap Done.</p>}

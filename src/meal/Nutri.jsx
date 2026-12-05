@@ -48,25 +48,25 @@ export function NutriRings({ n, targets, size = 'sm', label = 'of your day' }) {
   );
 }
 
+// The five main nutrients as one panel: five tiles side by side, each in its own colour. A tile shows the amount, its name, a bar
+// for how much of the day's target it is, and the percentage. A tile without a target shows only the amount.
 export function NutriBar({ n, targets, label = 'of your day' }) {
   return (
-    <div className="nb" role="group" aria-label="Main nutrients">
-      <div className="nb-line">
-        {FIVE.map(({ k, name, unit, cls }) => {
-          const v = Number(n?.[k]);
-          const has = Number.isFinite(v);
-          const pct = has && targets?.[k] > 0 ? Math.round((v / targets[k]) * 100) : null;
-          const w = pct == null ? (has ? 100 : 0) : Math.max(pct > 0 ? 6 : 0, Math.min(100, pct));
-          return <span key={k} className={`nb-seg ${cls}`} title={`${name}: ${has ? fmt(v) : 'not entered'} ${unit}${pct != null ? `, ${pct}% ${label}` : ''}`}><i style={{ width: `${w}%` }} /></span>;
-        })}
-      </div>
-      <ul className="nb-key">
-        {FIVE.map(({ k, short, unit, cls }) => {
-          const v = Number(n?.[k]);
-          return <li key={k} className={cls}><b>{Number.isFinite(v) ? fmt(v) : 'NA'}</b><small>{k === 'calories' ? unit : short}</small></li>;
-        })}
-      </ul>
-    </div>
+    <ul className="np" aria-label="Main nutrients">
+      {FIVE.map(({ k, name, short, unit, cls }) => {
+        const v = Number(n?.[k]);
+        const has = Number.isFinite(v);
+        const pct = has && targets?.[k] > 0 ? Math.round((v / targets[k]) * 100) : null;
+        return (
+          <li key={k} className={cls} title={`${name}: ${has ? fmt(v) : 'not entered'} ${unit}${pct != null ? `, ${pct}% ${label}` : ''}`}>
+            <b>{has ? fmt(v) : 'NA'}<small>{k === 'calories' ? '' : ' g'}</small></b>
+            <span>{k === 'calories' ? 'kcal' : short}</span>
+            <i aria-hidden="true"><u style={{ width: `${pct == null ? (has ? 100 : 0) : Math.max(pct > 0 ? 8 : 0, Math.min(100, pct))}%` }} /></i>
+            <em>{pct != null ? `${pct}%` : ' '}</em>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

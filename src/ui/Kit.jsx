@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AlertTriangle, CheckCircle2, UtensilsCrossed, X } from 'lucide-react';
 import './ui.css';
@@ -192,8 +192,19 @@ export function Photo({ src, alt = '', className = '', style, iconSize = 28 }) {
 }
 
 // Bottom sheet. Closes on Escape and on a tap outside. It is drawn on top of everything.
-export function Sheet({ open, onClose, title, children, footer }) {
+// scrollKey names what the sheet is showing. A new view opens at the top. With keepScroll, the position is remembered
+// and restored when you come back to that view (a list you looked into one item of).
+export function Sheet({ open, onClose, title, children, footer, scrollKey = '', keepScroll = false }) {
   const ref = useRef(null);
+  const bodyRef = useRef(null);
+  const pos = useRef({});
+  const keyRef = useRef(scrollKey);
+  useLayoutEffect(() => {
+    const el = bodyRef.current;
+    if (!el) return;
+    keyRef.current = scrollKey;
+    el.scrollTop = keepScroll ? pos.current[scrollKey] || 0 : 0;
+  }, [open, scrollKey, keepScroll]);
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (e) => { if (e.key === 'Escape') onClose(); };
@@ -212,7 +223,7 @@ export function Sheet({ open, onClose, title, children, footer }) {
           <h3>{title}</h3>
           <IconButton label="Close" onClick={onClose}><X size={20} /></IconButton>
         </div>
-        <div className="ui-sheet-body">{children}</div>
+        <div className="ui-sheet-body" ref={bodyRef} onScroll={(e) => { pos.current[keyRef.current] = e.currentTarget.scrollTop; }}>{children}</div>
         {footer && <div className="ui-sheet-foot">{footer}</div>}
       </div>
     </div>,

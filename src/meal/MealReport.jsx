@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, Info, TriangleAlert } from 'lucide-react';
 import api from '../api/client';
 import { fmt } from '../pages/home/homeData';
@@ -15,77 +15,85 @@ const VERDICT = { good: 'Good choice', moderate: 'Fine in moderation', avoid: 'B
 // The full story of one meal, in the order a customer wants it:
 // what it gives -> how it fits the day -> what to eat (portions) -> why it was picked -> the checks we ran -> health conditions -> every nutrient.
 // n is what the whole plate gives (meal plus add-on). rec is the engine's note for a suggested meal and is missing for a meal already planned.
-// How much of each daily need this meal fills. Needs come from the person's own targets; values from the meal's entered nutrients.
-// A nutrient with no value is not counted as zero.
-function NeedsPage({ info, micro, factor }) {
-  const rows = [];
-  for (const g of info.groups) {
-    for (const i of g.items) {
-      const t = micro?.[g.group]?.[i.key];
-      if (!t || !(t.min > 0)) continue;
-      rows.push({ key: `${g.group}.${i.key}`, label: i.label, unit: i.unit, min: t.min, value: i.value == null ? null : Number(i.value) * factor });
-    }
-  }
-  if (!rows.length) return <section><h5>Your needs</h5><p className="mr-note">No daily needs are set up for your plan yet.</p></section>;
-  const known = rows.filter((r) => r.value != null).map((r) => ({ ...r, pct: Math.round((r.value / r.min) * 100) })).sort((a, b) => b.pct - a.pct);
-  const strong = known.filter((r) => r.pct >= 15);
-  const gaps = rows.length - known.length;
+const sgn = (x) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(x)}`;
+
+// How the vitamin and mineral points of a meal are made, step by step. Everything here is worked out by the server with the
+// same rule the ranking uses, so the numbers shown are the numbers used. A nutrient with no value is left out, never counted as zero.
+function PointsPage({ points: p }) {
+  const counted = (p.rows || []).filter((r) => r.counted).sort((a, b) => b.coverage - a.coverage);
+  const skipped = (p.rows || []).filter((r) => !r.counted);
   return (
     <section>
-      <h5>What it adds to your daily needs <small>this meal only</small></h5>
-      <p className="mr-text">{strong.length ? `It gives 15% or more of your daily need for ${strong.length} of ${rows.length} nutrients.` : 'No single nutrient reaches 15% of your daily need from this meal. That is normal for many meals. Other meals in your day fill the rest.'}</p>
-      <ul className="mr-need">
-        {strong.slice(0, 10).map((r) => (
-          <li key={r.key}>
-            <span>{r.label}</span>
-            <div className="mr-bar" aria-hidden="true"><i className="mr-this" style={{ width: `${Math.min(100, r.pct)}%` }} /></div>
-            <b>{r.pct}%</b>
-            <small>{fmt(r.value)} {r.unit} of {fmt(r.min)} {r.unit} a day</small>
-          </li>
-        ))}
-      </ul>
-      {gaps > 0 && <p className="mr-note">{gaps} of {rows.length} nutrients have no value entered for this meal (NA). They are not counted as zero, so the real amounts may be higher.</p>}
-      <p className="mr-note">Needs follow ICMR-NIN 2020 for your age, sex and goal. Values are estimates, not medical advice.</p>
+      <h5>How the points are made</h5>
+      <p className="mr-text">Needs are for {p.basedOn}. The five main nutrients and digestion score a meal out of 100 first. Vitamins and minerals then add up to {p.max} points, or take away up to {p.penaltyCap}. This is worked out as if this meal were the first you chose for its slot, because the other meals you pick change it.</p>
+      <ol className="mr-steps">
+        <li><b>1. Needs counted</b><span>{p.entered} <small>of {p.fullAt} for full weight</small></span><em>{p.enough ? 'Only needs this meal has a value for are counted. A missing value is never treated as zero.' : 'Fewer than 3 needs have a value, so there is no bonus. Missing values never take points away.'}</em></li>
+        <li><b>2. Average fill</b><span>{Math.round(p.coverage * 100)}%</span><em>On average the meal gives this much of what this slot should supply, which is about {Math.round(p.share * 100)}% of what is left of your day's need.</em></li>
+        <li><b>3. Trust in the data</b><span>{Math.round(p.confidence * 100)}%</span><em>{p.entered} values give {Math.round(p.confidence * 100)}%. {p.fullAt} or more give 100%, so a meal with only a few numbers can never jump ahead.</em></li>
+        <li className="sum"><b>Bonus</b><span>{p.max} × {Math.round(p.coverage * 100)}% × {Math.round(p.confidence * 100)}% = {sgn(p.bonus)}</span></li>
+        <li className="sum"><b>Limits</b><span>{p.cuts.length ? sgn(-p.penalty) : '0'}</span><em>{p.cuts.length ? `Taken off when the day would go over a limit, at most ${p.penaltyCap} in total.` : 'No limit is crossed, so nothing is taken off.'}</em></li>
+        <li className="total"><b>Vitamin and mineral points</b><span>{sgn(p.total)}</span></li>
+      </ol>
+      {p.cuts.length > 0 && <ul className="mr-cuts">{p.cuts.map((c) => <li key={c.label}><b>{c.label}</b> reaches {fmt(c.reaches)} {c.unit} against a limit of {fmt(c.limit)} {c.unit}: {sgn(-c.points)}</li>)}</ul>}
+      {counted.length > 0 && (
+        <>
+          <h5>What counted</h5>
+          <p className="mr-note">Each bar is how much of this slot's share of your need the meal fills.</p>
+          <ul className="mr-need">
+            {counted.map((r) => (
+              <li key={r.label}>
+                <span>{r.label}</span>
+                <b>{Math.round(r.coverage * 100)}%</b>
+                <div className="mr-bar" aria-hidden="true"><i className="mr-this" style={{ width: `${Math.round(r.coverage * 100)}%` }} /></div>
+                <small>{fmt(r.value)} {r.unit} is {r.pctOfDay}% of {fmt(r.need)} {r.unit} a day</small>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {skipped.length > 0 && <ul className="mr-skip">{skipped.map((r) => <li key={r.label}><b>{r.label}</b> {r.why}</li>)}</ul>}
+      <p className="mr-note">Needs follow ICMR-NIN 2020 for {p.basedOn}. Values are estimates, not medical advice.</p>
     </section>
   );
 }
 
-export default function MealReport({ mealId, slot, n, targets, eaten, kind, comps = [], portionNote = '', rec = null, hasAddon = false, showAge = true, micro = null, factor = 1 }) {
+export default function MealReport({ mealId, slot, n, targets, eaten, kind, comps = [], portionNote = '', rec = null, hasAddon = false, showAge = true, factor = 1 }) {
   const [info, setInfo] = useState(null);
   const [failed, setFailed] = useState(false);
   const pagesRef = useRef(null);
-  const [idx, setIdx] = useState(0);
-  const [height, setHeight] = useState(null);
+  const [at, setAt] = useState(0);
   useEffect(() => {
     let off = false;
     setInfo(null); setFailed(false);
     if (!mealId) return undefined;
-    api.get(`/meals/explain/${mealId}`, { params: { slot } }).then((r) => { if (!off) setInfo(r.data); }).catch(() => { if (!off) setFailed(true); });
+    api.get(`/meals/explain/${mealId}`, { params: { slot, kind, factor: factor !== 1 ? factor : undefined } }).then((r) => { if (!off) setInfo(r.data); }).catch(() => { if (!off) setFailed(true); });
     return () => { off = true; };
-  }, [mealId, slot]);
+  }, [mealId, slot, kind, factor]);
 
   const share = (k) => (targets?.[k] > 0 ? Math.round(((n?.[k] || 0) / targets[k]) * 100) : null);
   const dayPct = (k) => (eaten && targets?.[k] > 0 ? Math.round(((eaten[k] || 0) / targets[k]) * 100) : null);
   const d = rec?.details;
   const verdict = mealVerdict(n, targets, eaten);
   const tags = mealTags(n);
-  const needs = Boolean(info && micro);
-  // The pages, in the order they are swiped. Each tab is one page.
-  const tabs = [['overview', 'Overview'], ...(rec ? [['why', 'Why this']] : []), ...(needs ? [['needs', 'Your needs']] : []), ...(info ? [['checks', 'Checks'], ['health', 'Health'], ['all', 'Nutrients']] : [])];
-  const at = Math.min(idx, tabs.length - 1);
-  const go = (i) => { const el = pagesRef.current; setIdx(i); if (el) el.scrollTo({ left: i * el.clientWidth, behavior: 'smooth' }); };
-  const onScroll = (e) => { const el = e.currentTarget; const i = Math.round(el.scrollLeft / Math.max(1, el.clientWidth)); if (i !== idx) setIdx(i); };
-  // The pager is as tall as the page you are on, so a short page leaves no empty space under it
-  useLayoutEffect(() => {
-    const pg = pagesRef.current?.children[at];
-    if (!pg) return undefined;
-    const set = () => setHeight(pg.offsetHeight);
-    set();
-    if (typeof ResizeObserver === 'undefined') return undefined;
-    const ro = new ResizeObserver(set);
-    ro.observe(pg);
-    return () => ro.disconnect();
-  }, [at, info, rec, micro, failed]);
+  // The sections, one under the other. Scroll down to read on; the tabs jump to a section and follow where you are.
+  const tabs = [['overview', 'Overview'], ...(rec ? [['why', 'Why this']] : []), ...(info?.points ? [['points', 'Points']] : []), ...(info ? [['checks', 'Checks'], ['health', 'Health'], ['all', 'Nutrients']] : [])];
+  const go = (i) => { setAt(i); pagesRef.current?.children[i]?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  useEffect(() => {
+    const box = pagesRef.current;
+    if (!box) return undefined;
+    let sc = box.parentElement;
+    while (sc && !/(auto|scroll)/.test(getComputedStyle(sc).overflowY)) sc = sc.parentElement;
+    if (!sc) return undefined;
+    const on = () => {
+      const line = sc.getBoundingClientRect().top + 90;
+      let i = 0;
+      Array.from(box.children).forEach((c, k) => { if (c.getBoundingClientRect().top <= line) i = k; });
+      setAt(i);
+    };
+    sc.addEventListener('scroll', on, { passive: true });
+    on();
+    return () => sc.removeEventListener('scroll', on);
+  }, [tabs.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="mr">
@@ -96,10 +104,10 @@ export default function MealReport({ mealId, slot, n, targets, eaten, kind, comp
           {tags.length > 0 && <ul className="mr-tags">{tags.map((t) => <li key={t.text} title={t.why}><Check size={12} aria-hidden="true" /> {t.text} <small>{t.why}</small></li>)}</ul>}
         </section>
       )}
-      <div className="mr-tabs" role="tablist" aria-label="Meal details, swipe sideways for more">
+      <div className="mr-tabs" role="tablist" aria-label="Meal details sections">
         {tabs.map(([k, label], i) => <button key={k} type="button" role="tab" aria-selected={at === i} className={at === i ? 'on' : ''} onClick={() => go(i)}>{label}</button>)}
       </div>
-      <div className="mr-pages" ref={pagesRef} onScroll={onScroll} style={height ? { height } : undefined}>
+      <div className="mr-pages" ref={pagesRef}>
       <div className="mr-page">
       <section>
         <h5>{hasAddon ? 'Together, this plate gives' : 'This meal gives'} <small>estimate</small></h5>
@@ -173,7 +181,7 @@ export default function MealReport({ mealId, slot, n, targets, eaten, kind, comp
 
       {info && (
         <>
-          {needs && <div className="mr-page"><NeedsPage info={info} micro={micro} factor={factor} /></div>}
+          {info.points && <div className="mr-page"><PointsPage points={info.points} /></div>}
           <div className="mr-page"><section>
             <h5>Checks we ran</h5>
             <ul className="mr-checks">
@@ -212,7 +220,6 @@ export default function MealReport({ mealId, slot, n, targets, eaten, kind, comp
         </>
       )}
       </div>
-      {tabs.length > 1 && <p className="mr-dots" aria-hidden="true">{tabs.map(([k], i) => <i key={k} className={at === i ? 'on' : ''} />)}</p>}
       {!info && !failed && mealId && <div className="mr-skel" aria-busy="true"><i /><i /></div>}
       {failed && <p className="mr-note">The extra details could not be loaded. The numbers above are still correct.</p>}
     </div>
