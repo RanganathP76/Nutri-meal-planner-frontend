@@ -17,7 +17,7 @@ import './Ai.css';
 const KEYS = ['calories', 'protein', 'carbohydrates', 'fat', 'fiber'];
 const OPT_CLS = ['o1', 'o2', 'o3'];
 const SLOT_CLS = { breakfast: 's-morning', lunch: 's-noon', dinner: 's-night' };
-const asItem = (m) => ({ mealId: m._id, mealName: m.name, nutrition: m.nutritionPerServing || {}, components: m.components || [], portionText: m.portionText, regionalCategory: m.cuisine, dietType: m.dietType, portionFactor: m.portion?.factor });
+const asItem = (m) => ({ mealId: m._id, mealName: m.name, nutrition: m.nutritionPerServing || {}, components: m.components || [], portionText: m.portionText, regionalCategory: m.cuisine, dietType: m.dietType, portionFactor: m.portion?.factor, servingSize: m.servingSize });
 const sum = (metas) => Object.fromEntries(KEYS.map((k) => [k, Math.round(metas.reduce((t, m) => t + (Number(m?.nutritionPerServing?.[k]) || 0), 0) * 10) / 10]));
 
 // The AI day planner: three full-day options for the chosen date. Every meal has Details and Replace, so an option can be changed
@@ -124,7 +124,7 @@ export default function Ai() {
               {d.items.map((x) => {
                 const adds = d.addons.filter((a) => a.target === x.stepId);
                 const Icon = stepIcon(x.stepId);
-                const portion = kind !== 'basic' ? x.meal.portionText : '';
+                const portion = kind !== 'basic' ? [x.meal.portionText, ...adds.map((a) => (a.meal.portionText ? `+ ${a.meal.portionText}` : ''))].filter(Boolean).join(' ') : '';
                 return (
                   <li key={x.stepId} className={SLOT_CLS[x.stepId] || 's-extra'}>
                     <div className="ai-row">

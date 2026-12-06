@@ -1,0 +1,32 @@
+/* Meal details: numbered sections, each nutrient shown once */
+.md { gap: 0; }
+.md .mr-pages { gap: 14px; }
+.md-sec { display: grid; gap: 12px; padding: 16px 14px 18px; border-radius: 22px; background: #fff; border: 1px solid rgba(15, 80, 60, .09); box-shadow: 0 8px 22px rgba(15, 80, 60, .06); min-width: 0; scroll-margin-top: 64px; }
+.mr-pages > .md-sec + .md-sec { padding-top: 16px; border-top: 1px solid rgba(15, 80, 60, .09); }
+.md-head { display: flex; gap: 12px; align-items: flex-start; }
+.md-num { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 14px; color: #fff; background: linear-gradient(135deg, #12a37f, #0f6b52); }
+.md-head h4 { margin: 0; font-family: var(--font-head); font-size: 17px; line-height: 1.25; }
+.md-head p { margin: 2px 0 0; font-size: 12.5px; line-height: 1.4; color: var(--muted); }
+.md-verdict { padding: 12px 14px; border-radius: 16px; background: #f1f7f4; display: grid; gap: 5px; }
+.md-verdict b { font-size: 14.5px; } .md-verdict p { margin: 0; font-size: 13px; line-height: 1.5; color: #3b4a42; }
+.md-verdict.good { background: #dcf7ea; } .md-verdict.good b { color: #0b6b45; }
+.md-verdict.warn { background: #fff0dc; } .md-verdict.warn b { color: #9a4a00; }
+.md-tags { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.md-tags li { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; background: #fff; font-size: 12px; font-weight: 700; color: #0b6b45; }
+.md-nut { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.md-nut li { display: grid; gap: 6px; }
+.md-nut-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.md-nut-name { position: relative; padding-left: 14px; font-weight: 800; font-size: 14.5px; }
+.md-nut-name::before { content: ''; position: absolute; left: 0; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: var(--nc, #19b383); }
+.md-nut-top b { font-family: var(--font-head); font-size: 20px; letter-spacing: -.01em; } .md-nut-top b small { font-size: 12px; font-weight: 700; color: var(--muted); }
+.md-track { height: 10px; border-radius: 10px; background: var(--ns, #edf2ee); overflow: hidden; } .md-track i { display: block; height: 100%; border-radius: 10px; background: var(--nc, #19b383); }
+.md-nut-sub { font-size: 12px; color: var(--muted); }
+.md-grp { display: grid; gap: 8px; } .md-gname { margin: 0; font-size: 12px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.md-fold { border-radius: 14px; background: #f1f7f4; }
+.md-fold > summary { cursor: pointer; padding: 12px 14px; font-weight: 700; font-size: 13.5px; list-style: none; display: flex; justify-content: space-between; gap: 8px; } .md-fold > summary small { color: var(--muted); font-weight: 600; }
+.md-fold > summary::-webkit-details-marker { display: none; }
+.md-fold[open] > summary { border-bottom: 1px solid rgba(15, 80, 60, .08); }
+.md-fold > :not(summary) { margin: 12px 14px 14px; }
+.md .hx-plan-row td { background: #fff7e6; font-weight: 700; }
+.dp-pgroup + .dp-pgroup { margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(15, 80, 60, .16); }
+.dp-pname { margin: 0 0 4px; font-size: 12px; font-weight: 700; color: var(--muted); }

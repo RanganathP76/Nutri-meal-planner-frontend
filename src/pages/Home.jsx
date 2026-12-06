@@ -19,6 +19,7 @@ import { EnergyCard, EngineCard, StreakCard, WaterCard, WeekChart } from './home
 import { NutriRings } from '../meal/Nutri';
 import { PlanSheet, TrustSheet, macroView } from './home/DetailSheets';
 import DailyNeeds from './home/DailyNeeds';
+import DayCoverage from './home/DayCoverage';
 import './Home.css';
 
 // Home: the day at a glance (ring and bars), today's plate to swipe through, your targets and goal, and the week.
@@ -304,6 +305,8 @@ export default function Home() {
 
         </div>
       </div>
+
+      {!locked && !needsSetup && data.status === 'ready' && hasMeals && missing.length === 0 && meta.micro && day?.nutrients && <DayCoverage micro={meta.micro} nutrients={day.nutrients} dayOpen={false} />}
 
       {active ? (
         <Card as="button" type="button" onClick={() => setSheet('plan')} className="hm-planchip">

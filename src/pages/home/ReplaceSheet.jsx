@@ -9,6 +9,7 @@ import { Combo } from '../../meal/parts';
 import { NutriRings } from '../../meal/Nutri';
 import { mealTags } from '../../meal/insights';
 import MealReport from '../../meal/MealReport';
+import { plateGroups } from '../../meal/portionRows';
 
 const SIZE = 3;
 const asList = (a) => (a ? [a] : []);
@@ -197,7 +198,8 @@ function MealChoice({ eaten, used, meal, addons, setAddons, kind, step, diet, ta
   const list = kind === 'basic' ? (opts || []).filter((o) => !used.has(o.meal._id) || addons.some((a) => a.meal._id === o.meal._id)) : [...have, ...sugg];
   const chosen = new Set(addons.map((a) => a.meal._id));
   const toggle = (o) => setAddons(chosen.has(o.meal._id) ? addons.filter((a) => a.meal._id !== o.meal._id) : kind === 'basic' ? [{ meal: o.meal }] : [...addons, { meal: o.meal }]);
-  const comps = (meal.components || []).filter((c) => c.name);
+  const asPlate = (m) => ({ mealId: m._id, mealName: m.name, components: m.components || [], portionText: m.portionText, servingSize: m.servingSize, portionFactor: m.portion?.factor });
+  const groups = plateGroups([meal, ...addons.map((a) => a.meal)].map(asPlate));
   const portion = meal.portion;
   return (
     <>
@@ -234,7 +236,7 @@ function MealChoice({ eaten, used, meal, addons, setAddons, kind, step, diet, ta
         </>
       )}
 
-      <MealReport factor={portion && portion.percentChange ? 1 + portion.percentChange / 100 : 1} mealId={meal._id} slot={step.id} n={n} targets={targets} eaten={eaten} kind={kind} comps={comps} portionNote={portion && portion.percentChange !== 0 ? `Adjusted for your age, goal, height and weight: ${portion.percentChange > 0 ? '+' : ''}${portion.percentChange}% compared with ${portion.referenceLabel || `a ${portion.referenceWeightKg} kg person`}.` : ''} rec={rec} hasAddon={addons.length > 0} />
+      <MealReport factor={portion && portion.percentChange ? 1 + portion.percentChange / 100 : 1} mealId={meal._id} slot={step.id} n={n} targets={targets} eaten={eaten} kind={kind} groups={groups} plate={[meal, ...addons.map((a) => a.meal)].map((m) => ({ mealId: m._id, name: m.name }))} portionNote={portion && portion.percentChange !== 0 ? `Adjusted for your age, goal, height and weight: ${portion.percentChange > 0 ? '+' : ''}${portion.percentChange}% compared with ${portion.referenceLabel || `a ${portion.referenceWeightKg} kg person`}.` : ''} rec={rec} hasAddon={addons.length > 0} />
       <p className="hx-fine">Estimates from the ingredients, not medical advice. Check ingredients for allergies yourself.</p>
     </>
   );

@@ -14,13 +14,7 @@ import AddonSheet from './AddonSheet';
 import PlanDetailsSheet from './PlanDetailsSheet';
 import './day.css';
 
-// A portion as separate lines, for example "2 pcs  Chapati" and "250 g  Palya", not one long sentence
-const UNIT = { piece: 'pcs', pieces: 'pcs', gram: 'g', grams: 'g', katori: 'katori', cup: 'cup' };
-const portionRows = (it) => {
-  const c = (it.components || []).filter((x) => x.name && x.quantity != null);
-  if (c.length) return c.map((x) => ({ q: `${x.quantityText ?? x.quantity} ${UNIT[x.unit] || x.unit || ''}`.trim(), name: x.name }));
-  return it.portionText ? [{ q: '', name: it.portionText }] : [];
-};
+import { plateGroups } from '../../meal/portionRows';
 const SLOT_CLS = { breakfast: 's-morning', lunch: 's-noon', dinner: 's-night', pre_workout: 's-pre', post_workout: 's-post' };
 const sum5 = (items) => Object.fromEntries(['calories', 'protein', 'carbohydrates', 'fat', 'fiber'].map((k) => [k, items.reduce((t, i) => t + (Number(i?.nutrition?.[k]) || 0), 0)]));
 
@@ -92,7 +86,7 @@ export default function DayPlan({ data, date, today, planType, onChanged }) {
           const needPrev = !it && !readOnly && prev && !split.mainOf(prev.id);
           const plate = it ? [it, ...adds] : [];
           const total = it ? kcal(plate) : 0;
-          const portions = it && planType !== 'basic' ? plate.flatMap(portionRows) : [];
+          const portions = it && planType !== 'basic' ? plateGroups(plate) : [];
           if (readOnly && !it) return null;
           return (
             <li key={s.id} className={`dp-slot ${SLOT_CLS[s.id] || 's-extra'}${it ? ' full' : ''}`}>
@@ -120,8 +114,13 @@ export default function DayPlan({ data, date, today, planType, onChanged }) {
                     <NutriRings n={sum5(plate)} targets={targets} />
                     {portions.length > 0 && (
                       <div className="dp-pbox">
-                        <p className="dp-label">Your portion</p>
-                        <ul className="dp-portion" aria-label="Portion">{portions.map((t, k) => <li key={k}>{t.q ? <b>{t.q}</b> : null}<span>{t.name}</span></li>)}</ul>
+                        <p className="dp-label">Your portion{adds.length > 0 && <small>meal and add-on</small>}</p>
+                        {portions.map((g) => (
+                          <div key={g.id} className="dp-pgroup">
+                            {portions.length > 1 && <p className="dp-pname">{g.addon ? 'Add-on: ' : ''}{g.name}</p>}
+                            <ul className="dp-portion" aria-label={`Portion of ${g.name}`}>{g.rows.map((t, k) => <li key={k}>{t.q ? <b>{t.q}</b> : null}<span>{t.name}</span></li>)}</ul>
+                          </div>
+                        ))}
                       </div>
                     )}
                     {planType === 'basic' && <button type="button" className="dp-age" onClick={() => setSheet({ type: 'age', id: s.id })}><Users size={14} aria-hidden="true" /> Portions by age</button>}
