@@ -122,7 +122,7 @@ export default function ReplaceSheet({ open, onClose, kind, step, day, date, die
             <label className="hx-search"><Search size={16} aria-hidden="true" /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${step.label.toLowerCase()} meals`} aria-label="Search meals" maxLength={50} /></label>
             {prevMissing && <p className="hx-hint"><Info size={15} aria-hidden="true" /> Choose {prevStep} first, so your {step.label.toLowerCase()} suggestions fit the rest of your day.</p>}
             <div className="hx-segs" role="group" aria-label="Food type">
-              {[['vegetarian', 'Veg'], ['eggetarian', 'Veg + egg'], ['non-vegetarian', 'Non-veg']].map(([k, t]) => <button key={k} type="button" aria-pressed={diet === k} className={diet === k ? 'on' : ''} onClick={() => setDiet(k)}>{t}</button>)}
+              {[['vegetarian', 'Veg'], ['eggetarian', 'Veg + egg'], ['non-vegetarian', 'Non-veg'], ...(startDiet === 'mixed' ? [['mixed', 'Veg + non-veg']] : [])].map(([k, t]) => <button key={k} type="button" aria-pressed={diet === k} className={diet === k ? 'on' : ''} onClick={() => setDiet(k)}>{t}</button>)}
             </div>
             {cuisines.length > 1 && (
               <div className="hx-cuis" role="group" aria-label="Cuisine">

@@ -59,6 +59,16 @@ export default function DayPlan({ data, date, today, planType, onChanged }) {
     } catch (e) { setErr(errorMessage(e)); }
   };
 
+  // Take one small extra off a meal. The meal itself stays.
+  const removeAddon = async (s, mealId) => {
+    setErr('');
+    try {
+      const cur = adapter.parseDay(day);
+      await api.put(adapter.dayUrl(date), adapter.saveBody(cur.picks, cur.addons.filter((a) => !(a.target === s.id && a.mealId === mealId))));
+      refresh('Add-on removed.');
+    } catch (e) { setErr(errorMessage(e)); }
+  };
+
   if (data.status === 'loading' || data.forDate !== date) return <div className="stack"><Skeleton height={120} /><Skeleton height={120} /><Skeleton height={120} /></div>;
   if (data.status === 'error') return <ErrorState title="We could not load your day" text={data.message} onRetry={data.reload} />;
   if (data.status === 'locked') return <Locked />;
@@ -119,6 +129,17 @@ export default function DayPlan({ data, date, today, planType, onChanged }) {
                       {!readOnly && <button type="button" onClick={() => setSheet({ type: 'pick', id: s.id })}><RefreshCw size={15} aria-hidden="true" /> Replace</button>}
                       <button type="button" onClick={() => setSheet({ type: 'details', id: s.id })}><Info size={15} aria-hidden="true" /> Details</button>
                     </div>
+                    {!readOnly && adds.length > 0 && (
+                      <ul className="dp-added" aria-label="Small extras on this meal">
+                        {adds.map((p) => (
+                          <li key={p.mealId}>
+                            <span className="da-ok" aria-hidden="true"><Check size={13} /></span>
+                            <span className="da-name"><b>{p.mealName}</b><small>Small extra added</small></span>
+                            <button type="button" className="da-rm" onClick={() => removeAddon(s, p.mealId)} aria-label={`Remove ${p.mealName}`}><X size={14} aria-hidden="true" /> Remove</button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                     {!readOnly && adds.length === 0 && <button type="button" className="dp-addon" onClick={() => setSheet({ type: 'addon', id: s.id })}><span className="da-plus" aria-hidden="true"><Plus size={14} /></span><span className="da-txt"><b>Add a small extra</b><small>Fruit, curd or a drink to round off this meal</small></span><Sparkles size={15} aria-hidden="true" /></button>}
                   </>
                 )}

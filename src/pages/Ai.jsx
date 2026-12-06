@@ -6,7 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { APP_SEED } from '../utils/seed';
 import { addDays, todayKey } from '../utils/date';
 import { makeAdapter, stepIcon } from '../planner/adapters';
-import { Button, Card, ChoiceChips, Photo, Segmented, Skeleton, useFeedback } from '../ui/Kit';
+import { Button, Card, ChoiceChips, Photo, Skeleton, useFeedback } from '../ui/Kit';
 import { Combo } from '../meal/parts';
 import { MacroDonut, NutriRings } from '../meal/Nutri';
 import DateStrip from './home/DateStrip';
@@ -31,7 +31,7 @@ export default function Ai() {
   const adapter = useMemo(() => makeAdapter(kind), [kind]);
   const today = todayKey();
   const [date, setDate] = useState(today);
-  const [diet, setDiet] = useState('vegetarian');
+  const [diet, setDiet] = useState(kind === 'basic' ? 'vegetarian' : 'profile'); // 'profile' = the food type saved in the person's profile
   const [cuisine, setCuisine] = useState('All');
   const [cuisines, setCuisines] = useState(['All']);
   const [seed, setSeed] = useState(APP_SEED);
@@ -48,7 +48,7 @@ export default function Ai() {
     let off = false;
     setPhase('loading'); setMsg('');
     const params = { cuisine, date, seed };
-    if (kind === 'basic') params.dietType = diet;
+    if (diet !== 'profile') params.dietType = diet;
     api.get(adapter.fullDayUrl, { params })
       .then(({ data: d }) => {
         if (off) return;
@@ -96,7 +96,8 @@ export default function Ai() {
       </header>
 
       <DateStrip today={today} value={date} onChange={setDate} futureOnly />
-      {kind === 'basic' && <Segmented value={diet} onChange={setDiet} label="Food type" options={[['vegetarian', 'Veg'], ['eggetarian', 'Veg + egg'], ['non-vegetarian', 'Non-veg']]} />}
+      <ChoiceChips value={diet} onChange={setDiet} label="Food type" options={[...(kind === 'basic' ? [] : [['profile', 'My diet']]), ['vegetarian', 'Veg'], ['eggetarian', 'Veg + egg'], ['non-vegetarian', 'Non-veg'], ['mixed', 'Veg + non-veg']]} />
+      {diet === 'mixed' && <p className="ai-note"><Info size={14} aria-hidden="true" /> Mixes veg and non-veg meals. A day has one non-veg meal for every three meals, so you are never on non-veg all day.</p>}
       <ChoiceChips value={cuisine} onChange={setCuisine} label="Cuisine" options={cuisines.map((c) => [c, c === 'All' ? 'All cuisines' : c])} />
 
       {msg && phase !== 'locked' && <p className="error-text" role="alert">{msg}</p>}
@@ -157,7 +158,7 @@ export default function Ai() {
       <Link to={`/planner?date=${date}`} className="ui-btn ghost block">Choose meal by meal instead</Link>
 
       {sheet?.type === 'replace' && stepObj && (
-        <ReplaceSheet open onClose={() => setSheet(null)} kind={kind} step={stepObj} day={null} draft={draftFor(open)} date={date} dietType={diet} targets={t} images={{}}
+        <ReplaceSheet open onClose={() => setSheet(null)} kind={kind} step={stepObj} day={null} draft={draftFor(open)} date={date} dietType={diet === 'profile' ? undefined : diet} targets={t} images={{}}
           onPick={(meal, chosen) => { patch(sheet.opt, (d) => ({ items: d.items.map((x) => (x.stepId === sheet.stepId ? { ...x, meal } : x)), addons: [...d.addons.filter((a) => a.target !== sheet.stepId), ...chosen.map((c) => ({ meal: c.meal, target: sheet.stepId }))] })); setSheet(null); notify(`${stepObj.label} changed`); }} />
       )}
       {sheet?.type === 'details' && stepObj && (
