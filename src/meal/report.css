@@ -59,3 +59,28 @@
 .mr-steps li.total { background: var(--primary-deep, #0f6b52); color: #fff; } .mr-steps li.total > span { font-size: 18px; }
 .mr-cuts, .mr-skip { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
 .mr-skip { color: var(--muted); }
+
+/* Top summary: the plate in one glance */
+.mr-sum { display: grid; gap: 10px; padding: 14px; border-radius: 18px; background: #fff; border: 1px solid rgba(15, 80, 60, .1); box-shadow: 0 6px 18px rgba(15, 80, 60, .06); }
+.mr-kcal { display: flex; align-items: baseline; gap: 6px; } .mr-kcal b { font-family: var(--font-head); font-size: 32px; line-height: 1; letter-spacing: -.02em; } .mr-kcal span { font-size: 13px; font-weight: 700; color: var(--muted); }
+.mr-sum ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.mr-sum li { display: grid; gap: 1px; padding: 8px 6px; border-radius: 12px; background: var(--ns, #edf2ee); text-align: center; min-width: 0; }
+.mr-sum li b { font-size: 13.5px; color: var(--nc, #19b383); white-space: nowrap; } .mr-sum li span { font-size: 10.5px; font-weight: 700; color: var(--muted); }
+
+/* Portion guide (Basic): who is eating, what to serve */
+.ap { display: grid; gap: 12px; min-width: 0; }
+.ap-who { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px 0 4px; }
+.ap-who::-webkit-scrollbar { display: none; }
+.ap-who button { flex: 0 0 auto; min-height: 38px; padding: 0 13px; border-radius: 999px; border: 1.5px solid rgba(15, 80, 60, .14); background: #fff; font-size: 13px; font-weight: 800; color: #33423a; }
+.ap-who button small { font-weight: 600; color: var(--muted); }
+.ap-who button.on { background: var(--primary-deep, #0f6b52); border-color: transparent; color: #fff; } .ap-who button.on small { color: rgba(255, 255, 255, .8); }
+.ap .ap-sex { grid-template-columns: 1fr 1fr; }
+.ap-for { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.4; }
+.ap-meal { display: grid; gap: 6px; } .ap-meal h6 { margin: 0; font-size: 12px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.ap-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ap-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 11px 13px; border-radius: 13px; background: #fff7e6; font-size: 14px; } .ap-list li b { white-space: nowrap; color: #b45309; }
+.ap-total { display: grid; gap: 8px; padding: 12px; border-radius: 16px; background: rgba(18, 163, 127, .08); }
+.ap-kcal { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; } .ap-kcal b { font-family: var(--font-head); font-size: 24px; } .ap-kcal span { font-weight: 700; color: var(--muted); font-size: 13px; }
+.ap-kcal em { font-style: normal; font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 999px; margin-left: auto; } .ap-kcal .more { background: #fff0dc; color: #9a4a00; } .ap-kcal .less { background: #dcf1ff; color: #0b5a8a; }
+.ap-macros { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.ap-macros li { display: grid; gap: 1px; text-align: center; padding: 7px 4px; border-radius: 10px; background: #fff; min-width: 0; } .ap-macros b { font-size: 13px; white-space: nowrap; } .ap-macros span { font-size: 10.5px; font-weight: 700; color: var(--muted); }

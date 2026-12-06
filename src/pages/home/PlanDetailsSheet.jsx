@@ -39,7 +39,7 @@ export default function PlanDetailsSheet({ open, onClose, step, item, addons = [
             </div>
           </div>
         </div>
-        <MealReport factor={Number(item.portionFactor) > 0 ? Number(item.portionFactor) : 1} mealId={item.mealId} slot={step.slot || step.id} n={n} targets={targets} eaten={eaten} kind={kind} comps={(item.components || []).filter((c) => c.name)} portionNote={note} rec={rec} hasAddon={addons.length > 0} />
+        <MealReport factor={Number(item.portionFactor) > 0 ? Number(item.portionFactor) : 1} mealId={item.mealId} slot={step.slot || step.id} n={n} targets={targets} eaten={eaten} kind={kind} comps={(item.components || []).filter((c) => c.name)} portionNote={note} rec={rec} hasAddon={addons.length > 0} plate={plate.map((p) => ({ mealId: p.mealId, name: p.mealName }))} />
         {addons.length > 0 && addons.map((a) => <p key={a.mealId} className="mr-note">Add-on: {a.mealName}{a.portionText ? ` (${a.portionText})` : ''}</p>)}
       </div>
     </Sheet>

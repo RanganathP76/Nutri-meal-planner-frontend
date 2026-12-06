@@ -58,11 +58,11 @@ export function StreakCard({ saved, today }) {
 }
 
 // Glasses of water for the day. It is kept on this device only, and says so.
+const readWater = (key) => { try { return Math.max(0, Math.min(12, Number(localStorage.getItem(key)) || 0)); } catch { return 0; } };
 export function WaterCard({ date }) {
   const key = `water:${date}`;
-  const read = () => { try { return Math.max(0, Math.min(12, Number(localStorage.getItem(key)) || 0)); } catch { return 0; } };
-  const [n, setN] = useState(read);
-  useEffect(() => { setN(read()); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [key]);
+  const [n, setN] = useState(() => readWater(key));
+  useEffect(() => { setN(readWater(key)); }, [key]);
   const set = (v) => { setN(v); try { localStorage.setItem(key, String(v)); } catch { /* private mode: it just will not be remembered */ } };
   return (
     <Card className="ex-card">

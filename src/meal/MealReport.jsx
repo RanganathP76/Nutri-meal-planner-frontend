@@ -3,7 +3,7 @@ import { Check, Info, TriangleAlert } from 'lucide-react';
 import api from '../api/client';
 import { fmt } from '../pages/home/homeData';
 import AgePortions from './AgePortions';
-import { FIVE, MacroDonut, NutriRings } from './Nutri';
+import { FIVE, NutriRings } from './Nutri';
 import { mealTags, mealVerdict } from './insights';
 import './report.css';
 
@@ -57,7 +57,7 @@ function PointsPage({ points: p }) {
   );
 }
 
-export default function MealReport({ mealId, slot, n, targets, eaten, kind, comps = [], portionNote = '', rec = null, hasAddon = false, showAge = true, factor = 1 }) {
+export default function MealReport({ mealId, slot, n, targets, eaten, kind, comps = [], portionNote = '', rec = null, hasAddon = false, showAge = true, factor = 1, plate = null }) {
   const [info, setInfo] = useState(null);
   const [failed, setFailed] = useState(false);
   const pagesRef = useRef(null);
@@ -76,7 +76,8 @@ export default function MealReport({ mealId, slot, n, targets, eaten, kind, comp
   const verdict = mealVerdict(n, targets, eaten);
   const tags = mealTags(n);
   // The sections, one under the other. Scroll down to read on; the tabs jump to a section and follow where you are.
-  const tabs = [['overview', 'Overview'], ...(rec ? [['why', 'Why this']] : []), ...(info?.points ? [['points', 'Points']] : []), ...(info ? [['checks', 'Checks'], ['health', 'Health'], ['all', 'Nutrients']] : [])];
+  const hasPortion = kind === 'basic' ? Boolean(showAge && mealId) : comps.length > 0;
+  const tabs = [...(hasPortion ? [['portion', 'Portion']] : []), ['nutrition', 'Nutrition'], ...(rec ? [['why', 'Why this']] : []), ...(info?.points ? [['points', 'Points']] : []), ...(info ? [['checks', 'Checks'], ['health', 'Health'], ['all', 'Nutrients']] : [])];
   const go = (i) => { setAt(i); pagesRef.current?.children[i]?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   useEffect(() => {
     const box = pagesRef.current;
@@ -97,6 +98,10 @@ export default function MealReport({ mealId, slot, n, targets, eaten, kind, comp
 
   return (
     <div className="mr">
+      <section className="mr-sum" aria-label={hasAddon ? 'Whole plate' : 'This meal'}>
+        <div className="mr-kcal"><b>{fmt(n?.calories || 0)}</b><span>kcal{hasAddon ? ' for the plate' : ''}</span></div>
+        <ul>{FIVE.filter((f) => f.k !== 'calories').map(({ k, name, unit, cls }) => <li key={k} className={cls}><b>{fmt(n?.[k] || 0)} {unit}</b><span>{name}</span></li>)}</ul>
+      </section>
       {verdict && (
         <section className={`mr-verdict ${verdict.tone}`}>
           <b>{verdict.title}</b>
@@ -108,11 +113,24 @@ export default function MealReport({ mealId, slot, n, targets, eaten, kind, comp
         {tabs.map(([k, label], i) => <button key={k} type="button" role="tab" aria-selected={at === i} className={at === i ? 'on' : ''} onClick={() => go(i)}>{label}</button>)}
       </div>
       <div className="mr-pages" ref={pagesRef}>
+      {hasPortion && (
+        <div className="mr-page">
+          <section>
+            <h5>{kind === 'basic' ? 'What to serve' : 'What to eat'}</h5>
+            {kind === 'basic' ? <AgePortions mealId={mealId} items={plate} /> : (
+              <>
+                <ul className="mr-plate">{comps.map((c, i) => <li key={i}><span>{c.name}</span><b>{c.quantityText ?? c.quantity} {c.unit}</b></li>)}</ul>
+                {portionNote && <p className="mr-note">{portionNote}</p>}
+              </>
+            )}
+          </section>
+        </div>
+      )}
+
       <div className="mr-page">
       <section>
-        <h5>{hasAddon ? 'Together, this plate gives' : 'This meal gives'} <small>estimate</small></h5>
+        <h5>{hasAddon ? 'What this plate gives' : 'What this meal gives'} <small>estimate</small></h5>
         <NutriRings n={n} targets={targets} size="lg" label="of your day" />
-        <div className="mr-donut"><MacroDonut n={n} /></div>
       </section>
 
       {targets && (
@@ -132,18 +150,6 @@ export default function MealReport({ mealId, slot, n, targets, eaten, kind, comp
             })}
           </ul>
           <p className="mr-key"><i className="k-this" /> this plate <i className="k-day" /> whole day (including this plate)</p>
-        </section>
-      )}
-
-      {(comps.length > 0 || kind === 'basic') && (
-        <section>
-          <h5>What to eat (portion)</h5>
-          {kind === 'basic' ? (showAge && mealId ? <AgePortions mealId={mealId} /> : null) : (
-            <>
-              <ul className="mr-plate">{comps.map((c, i) => <li key={i}><span>{c.name}</span><b>{c.quantityText ?? c.quantity} {c.unit}</b></li>)}</ul>
-              {portionNote && <p className="mr-note">{portionNote}</p>}
-            </>
-          )}
         </section>
       )}
 
