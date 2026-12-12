@@ -2,6 +2,8 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { FeedbackProvider } from './ui/Kit';
 import ProtectedRoute from './components/ProtectedRoute';
+import CuisineGate from './components/CuisineGate';
+import CuisineSetup from './pages/CuisineSetup';
 import AppLayout from './components/AppLayout';
 import Landing from './pages/Landing';
 import Login from './pages/Login';
@@ -38,6 +40,7 @@ export default function App() {
           <Route path="/refund-policy" element={<RefundPolicy />} />
           <Route element={<ProtectedRoute />}>
             <Route element={<AppLayout />}>
+             <Route element={<CuisineGate />}>
               <Route path="/" element={<Home />} />
               <Route path="/calendar" element={<Calendar />} />
               <Route path="/wallet" element={<Wallet />} />
@@ -48,6 +51,8 @@ export default function App() {
               <Route path="/ai" element={<Ai />} />
               <Route path="/gym/setup" element={<GymOnboarding />} />
               <Route path="/individual/setup" element={<IndividualOnboarding />} />
+              <Route path="/cuisine" element={<CuisineSetup />} />
+             </Route>
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

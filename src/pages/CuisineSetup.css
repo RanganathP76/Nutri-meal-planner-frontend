@@ -1,0 +1,20 @@
+.cs { padding-bottom: 24px; }
+.cs-how { display: flex; align-items: flex-start; gap: 8px; margin: 0; color: var(--muted); font-size: 13px; }
+.cs-how svg { flex: none; margin-top: 2px; color: var(--primary); }
+.cs-card h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 4px; }
+.cs-list { list-style: none; margin: 0; padding: 0; }
+.cs-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.cs-row:last-child { border-bottom: 0; }
+.cs-name { display: grid; min-width: 0; }
+.cs-name strong { font-size: 15px; }
+.cs-name small { color: var(--muted); font-size: 12px; }
+.cs-tiers { display: inline-flex; flex: none; gap: 4px; padding: 3px; border-radius: 999px; background: var(--cream); border: 1px solid var(--border); }
+.cs-tiers button { min-width: 44px; min-height: 36px; padding: 0 10px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-weight: 700; font-size: 13px; cursor: pointer; }
+.cs-tiers button.on { color: #fff; }
+.cs-tiers button.on.primary { background: var(--primary); }
+.cs-tiers button.on.secondary { background: var(--lilac); }
+.cs-tiers button.on.tertiary { background: #2f6f9f; }
+.cs-tiers button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.cs-sum { display: grid; gap: 4px; font-size: 14px; }
+.cs-sum p { margin: 0; }
+@media (max-width: 380px) { .cs-tiers button { min-width: 40px; padding: 0 8px; } }

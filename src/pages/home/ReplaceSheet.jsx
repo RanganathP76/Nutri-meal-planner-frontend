@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronLeft, RefreshCw, Info, Search } from 'lucide-react';
+import { useCuisines } from '../../utils/useCuisines';
 import api, { errorMessage } from '../../api/client';
 import { Sheet, Photo } from '../../ui/Kit';
 import { APP_SEED } from '../../utils/seed';
@@ -21,8 +22,8 @@ const asList = (a) => (a ? [a] : []);
 export default function ReplaceSheet({ open, onClose, kind, step, day, date, dietType: startDiet, targets, eaten = null, images, onSaved, draft = null, onPick = null, onRemove = null }) {
   const adapter = useMemo(() => makeAdapter(kind), [kind]);
   const [diet, setDiet] = useState(startDiet || 'vegetarian');
-  const [cuisine, setCuisine] = useState('All');
-  const [cuisines, setCuisines] = useState(['All']);
+  const { options: cuisineOptions, count: cuisineCount, start: cuisineStart } = useCuisines(open);
+  const [cuisine, setCuisine] = useState(cuisineStart); // 'mine' = the food style saved in Account
   const [pages, setPages] = useState([]);
   const [at, setAt] = useState(0);
   const [total, setTotal] = useState(0);
@@ -51,8 +52,6 @@ export default function ReplaceSheet({ open, onClose, kind, step, day, date, die
   useEffect(() => { const t = setTimeout(() => setQd(q.trim()), 350); return () => clearTimeout(t); }, [q]);
   useEffect(() => { if (!open) { setQ(''); setQd(''); } }, [open]);
   const paramsRef = useRef(params); paramsRef.current = params;
-
-  useEffect(() => { if (open) api.get('/meals/categories').then(({ data }) => setCuisines(['All', ...(data.cuisines || [])])).catch(() => {}); }, [open]);
 
   const load = useCallback(() => {
     const id = ++run.current;
@@ -125,9 +124,9 @@ export default function ReplaceSheet({ open, onClose, kind, step, day, date, die
             <div className="hx-segs" role="group" aria-label="Food type">
               {[['vegetarian', 'Veg'], ['eggetarian', 'Veg + egg'], ['non-vegetarian', 'Non-veg'], ...(startDiet === 'mixed' ? [['mixed', 'Veg + non-veg']] : [])].map(([k, t]) => <button key={k} type="button" aria-pressed={diet === k} className={diet === k ? 'on' : ''} onClick={() => setDiet(k)}>{t}</button>)}
             </div>
-            {cuisines.length > 1 && (
+            {cuisineCount > 0 && (
               <div className="hx-cuis" role="group" aria-label="Cuisine">
-                {cuisines.map((c) => <button key={c} type="button" aria-pressed={cuisine === c} className={cuisine === c ? 'on' : ''} onClick={() => setCuisine(c)}>{c === 'All' ? 'All cuisines' : c}</button>)}
+                {cuisineOptions.map(([c, label]) => <button key={c} type="button" aria-pressed={cuisine === c} className={cuisine === c ? 'on' : ''} onClick={() => setCuisine(c)}>{label}</button>)}
               </div>
             )}
             {currentId && !searching && (

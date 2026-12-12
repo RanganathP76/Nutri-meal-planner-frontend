@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check, Gift, Tag } from 'lucide-react';
+import { Check, Gift, Tag, UtensilsCrossed } from 'lucide-react';
 import api, { errorMessage } from '../api/client';
 import { useSite } from '../context/SiteContext';
 import { useAuth } from '../context/AuthContext';
@@ -16,6 +16,8 @@ export default function Plans() {
   const { user, refreshUser } = useAuth();
   const site = useSite();
   const navigate = useNavigate();
+  const [cover, setCover] = useState({ states: [], general: [] }); // the food styles we have, shown before buying
+  useEffect(() => { api.get('/site/cuisines').then(({ data }) => setCover({ states: data.states || [], general: data.general || [] })).catch(() => {}); }, []);
   const { confirm, notify } = useFeedback();
   const [loadingPlans, setLoadingPlans] = useState(true);
   const [plans, setPlans] = useState([]);
@@ -129,6 +131,15 @@ export default function Plans() {
         <p className="ui-muted">One payment, valid for the period shown. Plans are non-refundable. Switching to a lower plan is free, and an upgrade costs only the difference.</p>
       </div>
       {error && <p className="error-text">{error}</p>}
+
+      {(cover.states.length > 0 || cover.general.length > 0) && (
+        <Card cream className="cover">
+          <h3 className="cover-title"><UtensilsCrossed size={16} aria-hidden="true" /> Food styles we cover</h3>
+          {cover.states.map((s) => <p key={s.state}><b>{s.state}:</b> {s.cuisines.map((c) => c.name).join(' · ')}</p>)}
+          {cover.general.length > 0 && <p><b>{cover.states.length ? 'Also:' : 'Cuisines:'}</b> {cover.general.map((c) => c.name).join(' · ')}</p>}
+          <p className="ui-muted">After you choose a plan, you pick the food style you like and we plan your meals from it.</p>
+        </Card>
+      )}
 
       {offers.length > 0 && (
         <Card className="offers">

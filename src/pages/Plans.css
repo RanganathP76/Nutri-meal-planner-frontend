@@ -19,3 +19,7 @@
 .offer-text { font-weight: 700; color: #7a4a05; }
 .pay-row { gap: 6px; }
 .pay-top { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+
+.cover { display: grid; gap: 6px; font-size: 14px; }
+.cover p { margin: 0; }
+.cover-title { display: flex; align-items: center; gap: 8px; font-size: 14px; }
