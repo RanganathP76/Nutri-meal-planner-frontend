@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Check, Info, Lock, RefreshCw, Sparkles, X } from 'lucide-react';
 import { useCuisines } from '../utils/useCuisines';
+import CuisineFilter from '../components/CuisineFilter';
 import api, { errorMessage } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { APP_SEED } from '../utils/seed';
@@ -33,7 +34,7 @@ export default function Ai() {
   const today = todayKey();
   const [date, setDate] = useState(today);
   const [diet, setDiet] = useState(kind === 'basic' ? 'vegetarian' : 'profile'); // 'profile' = the food type saved in the person's profile
-  const { options: cuisineOptions, start: cuisineStart } = useCuisines();
+  const { cat, hasMine, start: cuisineStart } = useCuisines();
   const [cuisine, setCuisine] = useState(cuisineStart); // 'mine' = the food style saved in Account
   const [seed, setSeed] = useState(APP_SEED);
   const [data, setData] = useState(null);
@@ -97,7 +98,7 @@ export default function Ai() {
       <DateStrip today={today} value={date} onChange={setDate} futureOnly />
       <ChoiceChips value={diet} onChange={setDiet} label="Food type" options={[...(kind === 'basic' ? [] : [['profile', 'My diet']]), ['vegetarian', 'Veg'], ['eggetarian', 'Veg + egg'], ['non-vegetarian', 'Non-veg'], ['mixed', 'Veg + non-veg']]} />
       {diet === 'mixed' && <p className="ai-note"><Info size={14} aria-hidden="true" /> Mixes veg and non-veg meals. A day has one non-veg meal for every three meals, so you are never on non-veg all day.</p>}
-      <ChoiceChips value={cuisine} onChange={setCuisine} label="Cuisine" options={cuisineOptions} />
+      <CuisineFilter cat={cat} hasMine={hasMine} value={cuisine} onChange={setCuisine} />
 
       {msg && phase !== 'locked' && <p className="error-text" role="alert">{msg}</p>}
       {phase === 'loading' && <div className="stack"><Skeleton height={240} /><Skeleton height={240} /></div>}

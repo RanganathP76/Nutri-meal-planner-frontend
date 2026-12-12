@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronLeft, RefreshCw, Info, Search } from 'lucide-react';
 import { useCuisines } from '../../utils/useCuisines';
+import CuisineFilter from '../../components/CuisineFilter';
 import api, { errorMessage } from '../../api/client';
 import { Sheet, Photo } from '../../ui/Kit';
 import { APP_SEED } from '../../utils/seed';
@@ -12,7 +13,7 @@ import { mealTags } from '../../meal/insights';
 import MealReport from '../../meal/MealReport';
 import { plateGroups } from '../../meal/portionRows';
 
-const SIZE = 3;
+const SIZE = 3; // a page is 3 meals; with a saved secondary food style it is 3 primary + 1 secondary (the server says which)
 const asList = (a) => (a ? [a] : []);
 
 // Choose or replace the meal for one part of today, without leaving Home.
@@ -22,11 +23,12 @@ const asList = (a) => (a ? [a] : []);
 export default function ReplaceSheet({ open, onClose, kind, step, day, date, dietType: startDiet, targets, eaten = null, images, onSaved, draft = null, onPick = null, onRemove = null }) {
   const adapter = useMemo(() => makeAdapter(kind), [kind]);
   const [diet, setDiet] = useState(startDiet || 'vegetarian');
-  const { options: cuisineOptions, count: cuisineCount, start: cuisineStart } = useCuisines(open);
+  const { cat, count: cuisineCount, hasMine, start: cuisineStart } = useCuisines(open);
   const [cuisine, setCuisine] = useState(cuisineStart); // 'mine' = the food style saved in Account
   const [pages, setPages] = useState([]);
   const [at, setAt] = useState(0);
   const [total, setTotal] = useState(0);
+  const [size, setSize] = useState(SIZE);
   const [phase, setPhase] = useState('loading');
   const [more, setMore] = useState(false);
   const [msg, setMsg] = useState('');
@@ -57,7 +59,7 @@ export default function ReplaceSheet({ open, onClose, kind, step, day, date, die
     const id = ++run.current;
     setPhase('loading'); setMsg(''); setPages([]); setAt(0);
     api.get(adapter.recsUrl, { params: paramsRef.current })
-      .then(({ data }) => { if (id !== run.current) return; setPages([data.meals || []]); setTotal(data.total || (data.meals || []).length); setPhase('ready'); })
+      .then(({ data }) => { if (id !== run.current) return; setPages([data.meals || []]); setTotal(data.total || (data.meals || []).length); if (!data.search) setSize(data.pageSize || SIZE); setPhase('ready'); })
       .catch((e) => { if (id !== run.current) return; setMsg(errorMessage(e)); setPhase(e.response?.data?.code === 'SUBSCRIPTION_REQUIRED' ? 'locked' : 'error'); });
   }, [adapter]);
   useEffect(() => { if (open) load(); else run.current += 1; }, [open, diet, cuisine, step.id, qd, load]);
@@ -109,8 +111,8 @@ export default function ReplaceSheet({ open, onClose, kind, step, day, date, die
   if (view) footer = <div className="hx-sheet-act"><button type="button" className="hx-btn primary block" disabled={saving || unchanged} onClick={() => save(view, addons)}>{saving ? 'Saving…' : view._id === currentId ? 'Update this meal' : `Done: add to ${step.label.toLowerCase()}`}</button><button type="button" className="hx-btn ghost block" onClick={() => setView(null)}><ChevronLeft size={15} aria-hidden="true" /> Back to the meals</button></div>;
   else if (phase === 'ready' && shown.length > 0 && !searching) footer = (
     <div className={`hx-sheet-act${at > 0 ? ' two' : ''}`}>
-      {at > 0 && <button type="button" className="hx-btn ghost block" onClick={() => setAt(at - 1)}>Previous {SIZE}</button>}
-      <button type="button" className="hx-btn primary block" onClick={other} disabled={more || total <= SIZE}><RefreshCw size={15} aria-hidden="true" /> {more ? 'Loading…' : everySeen ? 'Start again' : `Show other ${SIZE}`}</button>
+      {at > 0 && <button type="button" className="hx-btn ghost block" onClick={() => setAt(at - 1)}>Previous {size}</button>}
+      <button type="button" className="hx-btn primary block" onClick={other} disabled={more || total <= size}><RefreshCw size={15} aria-hidden="true" /> {more ? 'Loading…' : everySeen ? 'Start again' : `Show other ${size}`}</button>
     </div>
   );
 
@@ -125,9 +127,7 @@ export default function ReplaceSheet({ open, onClose, kind, step, day, date, die
               {[['vegetarian', 'Veg'], ['eggetarian', 'Veg + egg'], ['non-vegetarian', 'Non-veg'], ...(startDiet === 'mixed' ? [['mixed', 'Veg + non-veg']] : [])].map(([k, t]) => <button key={k} type="button" aria-pressed={diet === k} className={diet === k ? 'on' : ''} onClick={() => setDiet(k)}>{t}</button>)}
             </div>
             {cuisineCount > 0 && (
-              <div className="hx-cuis" role="group" aria-label="Cuisine">
-                {cuisineOptions.map(([c, label]) => <button key={c} type="button" aria-pressed={cuisine === c} className={cuisine === c ? 'on' : ''} onClick={() => setCuisine(c)}>{label}</button>)}
-              </div>
+              <CuisineFilter cat={cat} hasMine={hasMine} value={cuisine} onChange={setCuisine} />
             )}
             {currentId && !searching && (
               <div className="hx-now">

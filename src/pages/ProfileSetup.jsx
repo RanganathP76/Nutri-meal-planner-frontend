@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Pencil, Droplets, Flame } from 'lucide-react';
 import api, { errorMessage } from '../api/client';
+import { useAuth } from '../context/AuthContext';
+import FoodStyle, { emptyFood, foodBody, foodFromPrefs, foodProblem, foodSummary } from '../components/FoodStyle';
 import CheckinCard from '../components/CheckinCard';
 import { BirthAndPregnancy, Allergies } from '../components/SafetyQuestions';
 import { GoalAndTarget, BodySummary } from '../components/BodyGoal';
@@ -58,6 +60,10 @@ function problemOn(step, f) {
 export default function ProfileSetup({ kind }) {
   const cfg = KINDS[kind];
   const { notify } = useFeedback();
+  const { refreshUser } = useAuth();
+  const pathname = useLocation().pathname;
+  const [cat, setCat] = useState(null);       // the food styles (state and cuisines) to choose from
+  const [food, setFood] = useState(emptyFood);
   const [f, setF] = useState(() => blank(kind));
   const [result, setResult] = useState(null);
   const [editing, setEditing] = useState(false);
@@ -78,9 +84,14 @@ export default function ProfileSetup({ kind }) {
       .finally(() => setLoading(false));
   }, [cfg, kind]);
   useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    api.get('/meals/cuisines').then(({ data }) => { setCat(data); setFood(data.prefs?.completed ? foodFromPrefs(data.prefs) : emptyFood()); }).catch(() => {});
+  }, []);
+  const hasFoods = Boolean(cat) && (cat.states.length > 0 || (cat.general || []).length > 0);
 
   const go = (i) => { setError(''); setStep(i); window.scrollTo({ top: 0, behavior: 'smooth' }); };
-  const next = () => { const p = problemOn(name, f); if (p) { setError(p); return; } go(step + 1); };
+  const foodIssue = () => (name === 'Food and health' && hasFoods ? foodProblem(food) : '');
+  const next = () => { const p = problemOn(name, f) || foodIssue(); if (p) { setError(p); return; } go(step + 1); };
 
   const submit = async () => {
     const p = problemOn(name, f);
@@ -90,6 +101,7 @@ export default function ProfileSetup({ kind }) {
       const body = { ...f };
       if (kind !== 'gym') GYM_ONLY.forEach((k) => delete body[k]);
       const { data } = await api.put(`${cfg.base}/profile`, body);
+      if (hasFoods && !foodProblem(food)) { await api.put('/users/cuisine-prefs', foodBody(food)); await refreshUser(); }
       setResult(data); setEditing(false); setStep(0);
       notify(data.customCleared ? 'Saved. Your details changed, so your targets were recalculated.' : 'Profile saved');
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -132,6 +144,13 @@ export default function ProfileSetup({ kind }) {
         <BodySummary body={result.body} base={cfg.base} onChanged={merge} />
         <TargetsEditor details={result.details} base={cfg.base} onChanged={merge} />
         <MicroTargets micro={result.micro} />
+        {hasFoods && (
+          <Card className="stack">
+            <h3>Your food style</h3>
+            <p className="ui-muted">{foodSummary(food)}</p>
+            <Link to="/cuisine" state={{ from: pathname }} className="ui-btn ghost block">Change my food style</Link>
+          </Card>
+        )}
         <Button variant="ghost" block onClick={startEdit}><Pencil size={18} aria-hidden="true" /> Edit my details</Button>
       </div>
     );
@@ -190,6 +209,12 @@ export default function ProfileSetup({ kind }) {
             <Allergies f={f} set={set} />
             <div className="ui-field"><span>Health conditions (optional)</span></div>
             <CheckPills label="Health conditions" value={f.healthConditions} onChange={(k) => set({ healthConditions: toggleCondition(f.healthConditions, k) })} options={DISEASES} />
+            {hasFoods && (
+              <>
+                <div className="ui-field"><span>Regional food you eat</span></div>
+                <FoodStyle cat={cat} value={food} onChange={setFood} />
+              </>
+            )}
             <p className="setup-note">Choose only one for blood pressure (high or low) and one for thyroid (under or over active). We hide meals marked as not suitable for your conditions, rank the most supportive first, and tell you when a meal has not been rated for your condition.</p>
           </>
         )}
@@ -203,6 +228,7 @@ export default function ProfileSetup({ kind }) {
               <li><Row value={`${GOAL_LABEL[f.goal] || f.goal}${f.targetWeightKg ? `, ${f.targetWeightKg} kg` : ''}`}>Goal</Row></li>
               {kind === 'gym' && <li><Row value={f.workoutSchedule}>Workouts</Row></li>}
               <li><Row value={`${f.dietType}${f.allergies.length ? `, ${f.allergies.length} allergies` : ''}`}>Food</Row></li>
+              {hasFoods && <li><Row value={foodSummary(food)}>Regional food</Row></li>}
             </ul>
             <label className="setup-consent">
               <input type="checkbox" checked={f.acceptedNotice} onChange={(e) => set({ acceptedNotice: e.target.checked })} />

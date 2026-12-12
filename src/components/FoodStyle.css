@@ -1,0 +1,14 @@
+.fs { display: grid; gap: 12px; }
+.fs-all { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.fs-all input { width: 20px; height: 20px; flex: none; accent-color: var(--primary); }
+.fs-card h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 8px; }
+.fs-state { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
+.fs-state select { min-height: 44px; padding: 0 10px; border: 1px solid var(--border); border-radius: 10px; background: #fff; font: inherit; font-weight: 400; color: inherit; }
+.fs-q { margin: 12px 0 8px; font-size: 14px; font-weight: 600; }
+.fs-q small { font-weight: 400; color: var(--muted); }
+.fs-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.fs-chips button { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--border); background: #fff; font: inherit; font-size: 14px; font-weight: 600; color: inherit; cursor: pointer; }
+.fs-chips button.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+.fs-chips button:disabled { opacity: .45; cursor: not-allowed; }
+.fs-chips button:focus-visible, .fs-state select:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.fs-note { margin: 0; font-size: 13px; color: var(--muted); }
