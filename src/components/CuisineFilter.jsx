@@ -5,10 +5,20 @@ import './CuisineFilter.css';
 // value is what the server understands: 'mine', 'All', one cuisine name, or several names joined with '|' (all of a state).
 export const OTHER = 'Other styles';
 
-export const groupsOf = (cat) => [
-  ...(cat?.states || []).map((s) => ({ key: s.state, names: s.cuisines.map((c) => c.name) })),
-  ...((cat?.general || []).length ? [{ key: OTHER, names: cat.general.map((c) => c.name) }] : [])
-];
+// "South Karnataka (Bengaluru, Mysuru, Mandya...)": the name with its first three districts in brackets.
+export const withDistricts = (name, districts) => {
+  const list = String(districts || '').split(',').map((d) => d.trim()).filter(Boolean);
+  if (!list.length) return name;
+  return `${name} (${list.slice(0, 3).join(', ')}${list.length > 3 ? '...' : ''})`;
+};
+
+export const groupsOf = (cat) => {
+  const grp = (key, list) => ({ key, names: list.map((c) => c.name), label: Object.fromEntries(list.map((c) => [c.name, withDistricts(c.name, c.districts)])) });
+  return [
+    ...(cat?.states || []).map((s) => grp(s.state, s.cuisines)),
+    ...((cat?.general || []).length ? [grp(OTHER, cat.general)] : [])
+  ];
+};
 
 export default function CuisineFilter({ cat, hasMine, value, onChange }) {
   const groups = groupsOf(cat);
@@ -41,7 +51,7 @@ export default function CuisineFilter({ cat, hasMine, value, onChange }) {
           <button type="button" aria-pressed={allOfGroup} className={allOfGroup ? 'on' : ''} onClick={() => onChange(all(group))}>All of {group.key === OTHER ? 'these' : group.key}</button>
           {group.names.map((n) => {
             const on = !allOfGroup && value === n;
-            return <button key={n} type="button" aria-pressed={on} className={on ? 'on' : ''} onClick={() => onChange(n)}>{n}</button>;
+            return <button key={n} type="button" aria-pressed={on} className={on ? 'on' : ''} onClick={() => onChange(n)}>{group.label[n]}</button>;
           })}
         </div>
       )}

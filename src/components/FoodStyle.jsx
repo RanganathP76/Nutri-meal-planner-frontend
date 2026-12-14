@@ -73,7 +73,7 @@ export default function FoodStyle({ cat, value, onChange }) {
                   {g.names.map((n) => {
                     const taken = value[other(t)].includes(n);
                     const on = value[t].includes(n);
-                    return <button key={n} type="button" className={on ? 'on' : ''} aria-pressed={on} disabled={taken} title={taken ? 'Already chosen in your other food' : undefined} onClick={() => toggle(t, n)}>{n}</button>;
+                    return <button key={n} type="button" className={on ? 'on' : ''} aria-pressed={on} disabled={taken} title={taken ? 'Already chosen in your other food' : undefined} onClick={() => toggle(t, n)}>{g.label[n]}</button>;
                   })}
                 </div>
               </>

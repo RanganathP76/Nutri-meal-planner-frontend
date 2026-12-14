@@ -17,3 +17,9 @@ export function useCuisines(enabled = true) {
   const count = cat ? cat.states.reduce((n, s) => n + s.cuisines.length, 0) + (cat.general || []).length : 0;
   return { cat, count, hasMine, start: hasMine ? 'mine' : 'All' };
 }
+
+// The cuisines of a meal as short text: the first two, then "+N". A meal can belong to several cuisines (old meals have one).
+export function cuisineLabel(meal) {
+  const list = meal?.cuisines?.length ? meal.cuisines : meal?.cuisine ? [meal.cuisine] : [];
+  return list.length > 2 ? `${list.slice(0, 2).join(', ')} +${list.length - 2}` : list.join(', ');
+}

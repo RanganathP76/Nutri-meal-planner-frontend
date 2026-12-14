@@ -5,6 +5,7 @@ import api, { errorMessage } from '../api/client';
 import { useSite } from '../context/SiteContext';
 import { useAuth } from '../context/AuthContext';
 import { Button, Card, Chip, Skeleton, useFeedback } from '../ui/Kit';
+import { withDistricts } from '../components/CuisineFilter';
 import './Plans.css';
 
 const validityText = (d) =>
@@ -135,8 +136,8 @@ export default function Plans() {
       {(cover.states.length > 0 || cover.general.length > 0) && (
         <Card cream className="cover">
           <h3 className="cover-title"><UtensilsCrossed size={16} aria-hidden="true" /> Food styles we cover</h3>
-          {cover.states.map((s) => <p key={s.state}><b>{s.state}:</b> {s.cuisines.map((c) => c.name).join(' · ')}</p>)}
-          {cover.general.length > 0 && <p><b>{cover.states.length ? 'Also:' : 'Cuisines:'}</b> {cover.general.map((c) => c.name).join(' · ')}</p>}
+          {cover.states.map((s) => <p key={s.state}><b>{s.state}:</b> {s.cuisines.map((c) => withDistricts(c.name, c.districts)).join(' · ')}</p>)}
+          {cover.general.length > 0 && <p><b>{cover.states.length ? 'Also:' : 'Cuisines:'}</b> {cover.general.map((c) => withDistricts(c.name, c.districts)).join(' · ')}</p>}
           <p className="ui-muted">After you choose a plan, you pick the food style you like and we plan your meals from it.</p>
         </Card>
       )}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronLeft, RefreshCw, Info, Search } from 'lucide-react';
-import { useCuisines } from '../../utils/useCuisines';
+import { useCuisines, cuisineLabel } from '../../utils/useCuisines';
 import CuisineFilter from '../../components/CuisineFilter';
 import api, { errorMessage } from '../../api/client';
 import { Sheet, Photo } from '../../ui/Kit';
@@ -157,7 +157,7 @@ export default function ReplaceSheet({ open, onClose, kind, step, day, date, die
                     <li key={m._id} className={`hx-pick${isCurrent ? ' cur' : ''}`}>
                       <button type="button" className="hx-pick-top" onClick={() => openDetails(m)} aria-label={`Details for ${m.name}`}>
                         <Photo src={m.imageUrl} alt="" className="hx-pick-pic" iconSize={22} />
-                        <span className="hx-pick-txt"><strong>{m.name}</strong><small>{[m.cuisine, m.recommendation?.fit].filter(Boolean).join(' · ')}</small>{add && <small>With add-on: {add.name}</small>}</span>
+                        <span className="hx-pick-txt"><strong>{m.name}</strong><small>{[cuisineLabel(m), m.recommendation?.fit].filter(Boolean).join(' · ')}</small>{add && <small>With add-on: {add.name}</small>}</span>
                       </button>
                       <NutriRings n={n} targets={targets} />
                       {mealTags(n).length > 0 && <ul className="dp-tags">{mealTags(n).map((t) => <li key={t.text} title={t.why}>{t.text}</li>)}</ul>}
@@ -210,7 +210,7 @@ function MealChoice({ eaten, used, meal, addons, setAddons, kind, step, diet, ta
         <div className="pd-txt">
           <h4 className="pd-name">{[meal.name, ...addons.map((a) => a.meal.name)].join(' + ')}</h4>
       <div className="hx-chips">
-        {rec?.fit && <span className="hx-chip fit">{rec.fit}</span>}{meal.cuisine && <span className="hx-chip">{meal.cuisine}</span>}
+        {rec?.fit && <span className="hx-chip fit">{rec.fit}</span>}{cuisineLabel(meal) && <span className="hx-chip">{cuisineLabel(meal)}</span>}
         {meal.digestiveProfile?.digestiveLoad && <span className="hx-chip">{meal.digestiveProfile.digestiveLoad} to digest</span>}
         {meal.madeInLast3Days && <span className="hx-chip">Made in the last 3 days</span>}
         {(meal.healthLabels || []).map((l) => <span key={l.disease} className="hx-chip">{l.verdict === 'good' ? '✓' : '✕'} {l.text}</span>)}
